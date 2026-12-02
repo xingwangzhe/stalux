@@ -1,6 +1,6 @@
 {
     "name": "@xingwangzhe/stalux",
-    "version": "1.79.0",
+    "version": "1.80.0",
     "description": "Astro blog theme with CJK search and font subsetting. Use from source or as an Astro integration.",
     "keywords": [
         "astro",
@@ -31,6 +31,7 @@
         "src/env.d.ts",
         "src/index.ts",
         "src/config.ts",
+        "src/theme.ts",
         "src/expressive-code.ts",
         "src/components/**/*.astro",
         "src/components/**/*.ts",

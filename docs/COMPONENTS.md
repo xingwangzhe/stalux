@@ -28,10 +28,37 @@ stalux({
 
 ## 徽章
 
-页脚配置徽章在构建期输出为带内容哈希的独立 SVG；折叠分组使用浏览器原生懒加载，避免在每页 HTML 中重复内嵌整组图像。展开和禁用 JavaScript 时仍可正常显示。自定义组件传入且不在 `footer.yml` 中的徽章保留 Data URL 支持。
+页脚配置徽章在构建期输出为带内容哈希的独立 SVG；折叠分组使用浏览器原生懒加载，避免在每页 HTML 中重复内嵌整组图像。展开和禁用 JavaScript 时仍可正常显示。自定义组件传入且不在 `settings.footer` 中的徽章保留 Data URL 支持。
 
 ## 相关文档
 
 - [配置说明](./CONFIGURATION.md)
 - [样式维护](./STYLING.md)
 - [生命周期与静态接口](./RUNTIME.md)
+
+## 独立分发主题
+
+主题包可通过 Astro 组件子路径导出布局和导航组件。将这些路径注册到主题描述中，再从包入口导出主题。
+
+```ts title="主题包入口"
+import { defineTheme } from "@xingwangzhe/stalux";
+
+export default defineTheme({
+    layouts: {
+        Layout: "my-blog-theme/layouts/Shell.astro",
+        HomeLayout: "my-blog-theme/layouts/Home.astro",
+        PostLayout: "my-blog-theme/layouts/Post.astro",
+    },
+    components: { Navs: "my-blog-theme/components/Navs.astro" },
+});
+```
+
+在主题包的 `package.json` 的 `exports` 中公开以上子路径。消费站点从主题包导入默认导出，在共享配置中填写 `theme`。站点的 `components.Navs` 可以覆盖主题提供的导航。相对路径从消费站点根目录解析，发布到 npm 的主题使用包子路径。包根导出 `LayoutProps`、`HomeLayoutProps`、`PostLayoutProps`。外层布局和文章布局用 `<slot />` 渲染页面与文章正文。首页布局接收 `title`、`description`、`lang` 和 `exportMarkdown`。文章集合、永久链接、订阅和站点配置由 Stalux 核心处理。
+
+```ts title="stalux.config.ts"
+import theme from "my-blog-theme";
+import { defineStaluxConfig } from "@xingwangzhe/stalux/config";
+import settings from "./site-settings";
+
+export default defineStaluxConfig({ theme, settings });
+```

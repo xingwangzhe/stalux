@@ -39,3 +39,5 @@
 官方依据：[MDN View Transition API](https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API)、[Astro transitions API](https://docs.astro.build/en/reference/modules/astro-transitions/)、[MDN finished](https://developer.mozilla.org/en-US/docs/Web/API/ViewTransition/finished)、[W3C新状态捕获](https://www.w3.org/TR/css-view-transitions-1/#capture-the-new-state)。
 
 完整类别设计及实施验收证据在工作区 `work/myblog-route-graph-20261020/route-transition-design.md` 与 `work/vt-redesign-20261020/`。本文描述实现规则，性能结论以同内容、同运行时、同限速的实际对照报告为准。
+
+本文记录对应版本的实现与测量条件。当前配置入口见[配置说明](CONFIGURATION.md)。

@@ -5,6 +5,7 @@ import type { AstroIntegration } from "astro";
 import { parse as parseYaml } from "yaml";
 import type { StaluxOptions } from "../config";
 import { toRoutePath } from "../utils/public-routes";
+import { readBuildSettings } from "./build-settings";
 
 export function createSitemapIntegrations(
     opt: StaluxOptions,
@@ -12,16 +13,9 @@ export function createSitemapIntegrations(
 ): AstroIntegration[] {
     const userSitemap = opt.sitemap === true || opt.sitemap === false ? undefined : opt.sitemap;
     const contentDir = opt.contentDir ?? "stalux";
-    const promotePath = path.join(process.cwd(), contentDir, "config", "promote.yml");
-    const promoteConfig = existsSync(promotePath)
-        ? (parseYaml(readFileSync(promotePath, "utf8")) as { export_md?: boolean } | undefined)
-        : undefined;
-    const exportMarkdown = promoteConfig?.export_md === true;
-    const sitePath = path.join(process.cwd(), contentDir, "config", "site.yml");
-    const siteConfig = existsSync(sitePath)
-        ? (parseYaml(readFileSync(sitePath, "utf8")) as { url?: string } | undefined)
-        : undefined;
-    const sitemapSite = opt.site ?? siteConfig?.url;
+    const settings = readBuildSettings(opt, process.cwd());
+    const exportMarkdown = settings.promote?.export_md === true;
+    const sitemapSite = opt.site ?? settings.site?.url;
     const defaultFilter = (page: string) =>
         exportMarkdown || !new URL(page).pathname.endsWith(".md");
     const userFilter = userSitemap?.filter;

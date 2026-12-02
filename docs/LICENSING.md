@@ -20,3 +20,5 @@
 原生分片依赖的独立声明见 [cjk-font-split-native LICENSES](https://github.com/xingwangzhe/cjk-font-split-native#licenses-与许可范围) 及其 npm 包内 `THIRD_PARTY_LICENSES.txt`。
 
 > GitHub 主许可显示用于识别主题代码；字体与其他第三方组件必须按上表分别判断。文章内容的许可以文章 frontmatter 的 `cc` 为准，默认 CC-BY-NC-SA-4.0。
+
+站点配置入口见[配置说明](CONFIGURATION.md)。

@@ -1,12 +1,12 @@
 import path from "node:path";
 import { generate, parse as parseCss, walk as walkCss } from "css-tree";
 import { type DefaultTreeAdapterMap, parse } from "parse5";
-import { parse as parseYaml } from "yaml";
 import packageJson from "../package.json" with { type: "json" };
 import { styleArtifactProblems } from "../src/internal/style-artifacts.ts";
 import { styleNames } from "../src/internal/style-names.generated.ts";
 import { parseDateInZone } from "../src/utils/dayjs.ts";
 import { getRouteKind, isRealPublicFile } from "../src/utils/public-routes.ts";
+import blogConfig from "../stalux.config.ts";
 import { findMissingAssetReferences } from "./verify-build-utils.ts";
 
 const configModule = "../astro.config.ts";
@@ -368,9 +368,8 @@ for (const feedFile of ["rss.xml", "atom.xml"]) {
 // 无时区的 frontmatter 日期必须按站点时区解析：RSS pubDate、文章页 <time datetime>
 // 必须与“frontmatter 墙钟 + 站点时区”表示同一时刻。GitHub Actions 构建机是 UTC，
 // 任何一处回退到构建机器本地时区解析都会在这里失败。
-const feedSiteOptions = parseYaml(
-    await Bun.file(path.join(root, "stalux/config/site.yml")).text(),
-) as { timezone?: string };
+
+const feedSiteOptions = blogConfig.settings.site;
 const feedTimezone = feedSiteOptions.timezone || "Asia/Shanghai";
 
 async function findPostSourceBySlug(slug: string): Promise<string> {
@@ -540,11 +539,7 @@ for (const post of postIndex) {
         `${post.url} needs a sharing card`,
     );
     if (post.abbrlink === "a1b2c3d4") {
-        const author = parseYaml(
-            await Bun.file(path.join(root, "stalux/config/author.yml")).text(),
-        ) as {
-            avatar: string;
-        };
+        const author = blogConfig.settings.author;
         assert(
             card === "summary" && sharingImage === new URL(author.avatar, sharingImage).href,
             `${post.url} should use the author avatar for its default sharing card`,
@@ -562,9 +557,7 @@ for (const post of postIndex) {
     );
 }
 
-const siteOptions = parseYaml(await Bun.file(path.join(root, "stalux/config/site.yml")).text()) as {
-    weather?: { enabled?: boolean };
-};
+const siteOptions = feedSiteOptions;
 for (const [route, html] of [
     ["home", pages.home],
     ["post", pages.post],

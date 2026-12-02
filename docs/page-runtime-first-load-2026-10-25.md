@@ -50,3 +50,5 @@ Astro 的 ClientRouter 在 **首次加载**时从 `window.load` 派发 `astro:pa
 - 生产构建 43 页通过。
 
 复现与对照脚本、日志保存在工作区 `work/stalux-lifecycle-20261025/`（`evidence/`）。
+
+本文记录对应版本的实现与测量条件。当前配置入口见[配置说明](CONFIGURATION.md)。

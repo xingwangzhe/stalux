@@ -24,111 +24,133 @@ function timestamp(): string {
     return new Date().toISOString().replace("T", " ").slice(0, 19);
 }
 
-function getConfigYamls(): Record<string, string> {
-    const year = new Date().getFullYear();
-    const now = new Date().toISOString();
-    return {
-        "site.yml": `id: site
-lang: en
-title: "My Blog"
-description: "A blog built with Stalux theme"
-accentColor: "#EAB308" # Shared theme accent color (six-digit HEX)
-url: "https://example.com"
-timezone: "Asia/Shanghai"
-`,
-        "author.yml": `id: author
-name: "Your Name"
-avatar: "/avatar.png"
-bio: "Blogger & Developer"
-`,
-        "navs.yml": `id: navs
-items:
-    # Optional icon uses the name from https://lucide.dev/icons/.
-    - title: "Home"
-      link: "/"
-      icon: "house"
-    - title: "Archives"
-      link: "/archives"
-      icon: "archive"
-    - title: "Tags"
-      link: "/tags"
-      icon: "tag"
-    - title: "Categories"
-      link: "/categories"
-      icon: "folder"
-    - title: "Words"
-      link: "/words"
-      icon: "quote"
-    - title: "Links"
-      link: "/links"
-      icon: "link"
-`,
-        "head.yml": `id: head
-# googleAnalyticsId: "G-XXXXXXXXXX"
-# bingClarityId: "xxxxxxxxxx"
-# umami:
-#     id: ""
-#     url: ""
-# anyhead: ""
-`,
-        "footer.yml": `id: footer
-buildtime: "${now}"
-copyright:
-    enabled: true
-    startYear: ${year}
-    customText: ""
-theme:
-    showPoweredBy: true
-    showThemeInfo: true
-beian:
-    icp:
-        enabled: false
-        number: ""
-    security:
-        enabled: false
-        text: ""
-        number: ""
-badges:
-    - label: "Powered by"
-      message: "Astro"
-      color: "orange"
-      style: "flat-square"
-      href: "https://astro.build/"
-custom: |
-    <div id="custom-footer-hook"></div>
-`,
-        "media-links.yml": `id: media-links
-items:
-    - icon: "github"
-      link: "https://github.com/yourname"
-`,
-        "links.yml": `id: links
-title: "Links"
-description: "Friends & Resources"
-sites:
-    - name: "Astro"
-      description: "The web framework for content-driven websites"
-      link: "https://astro.build"
-      icon: "https://astro.build/favicon.svg"
-`,
-        "comment.yml": `id: comment
-enabled: false
-`,
-        "promote.yml": `id: promote
-export_md: false
-# llm_promote: |
-`,
-        "ai-discovery.yml": `id: ai-discovery
-conformance: "disabled"
-`,
-        "typetexts.yml": `id: typetexts
-items:
-    - "Free for free, not free for charge!"
-    - "Where's the any key?"
-    - "Press F12?"
-    - "Hello World!"
-`,
-    };
+function getConfigTemplate(): string {
+    return `import { defineStaluxConfig } from "@xingwangzhe/stalux/config";
+
+export default defineStaluxConfig({
+    contentDir: "stalux",
+    settings: {
+    "site": {
+        "lang": "en",
+        "title": "My Blog",
+        "description": "A blog built with Stalux theme",
+        "accentColor": "#EAB308",
+        "url": "https://example.com",
+        "timezone": "Asia/Shanghai"
+    },
+    "author": {
+        "name": "Your Name",
+        "avatar": "/avatar.png",
+        "bio": "Blogger & Developer"
+    },
+    "navs": {
+        "items": [
+            {
+                "title": "Home",
+                "link": "/",
+                "icon": "house"
+            },
+            {
+                "title": "Archives",
+                "link": "/archives",
+                "icon": "archive"
+            },
+            {
+                "title": "Tags",
+                "link": "/tags",
+                "icon": "tag"
+            },
+            {
+                "title": "Categories",
+                "link": "/categories",
+                "icon": "folder"
+            },
+            {
+                "title": "Words",
+                "link": "/words",
+                "icon": "quote"
+            },
+            {
+                "title": "Links",
+                "link": "/links",
+                "icon": "link"
+            }
+        ]
+    },
+    "head": {},
+    "footer": {
+        "buildtime": "${new Date().toISOString()}",
+        "copyright": {
+            "enabled": true,
+            "startYear": ${new Date().getFullYear()},
+            "customText": ""
+        },
+        "theme": {
+            "showPoweredBy": true,
+            "showThemeInfo": true
+        },
+        "beian": {
+            "icp": {
+                "enabled": false,
+                "number": ""
+            },
+            "security": {
+                "enabled": false,
+                "text": "",
+                "number": ""
+            }
+        },
+        "badges": [
+            {
+                "label": "Powered by",
+                "message": "Astro",
+                "color": "orange",
+                "style": "flat-square",
+                "href": "https://astro.build/"
+            }
+        ],
+        "custom": "<div id="custom-footer-hook"></div>\n"
+    },
+    "media-links": {
+        "items": [
+            {
+                "icon": "github",
+                "link": "https://github.com/yourname"
+            }
+        ]
+    },
+    "links": {
+        "title": "Links",
+        "description": "Friends & Resources",
+        "sites": [
+            {
+                "name": "Astro",
+                "description": "The web framework for content-driven websites",
+                "link": "https://astro.build",
+                "icon": "https://astro.build/favicon.svg"
+            }
+        ]
+    },
+    "comment": {
+        "enabled": false
+    },
+    "promote": {
+        "export_md": false
+    },
+    "ai-discovery": {
+        "conformance": "disabled"
+    },
+    "typetexts": {
+        "items": [
+            "Free for free, not free for charge!",
+            "Where's the any key?",
+            "Press F12?",
+            "Hello World!"
+        ]
+    }
+}
+});
+`;
 }
 
 function getExamplePost(): string {
@@ -237,10 +259,12 @@ async function main([command, targetArg = "."]: string[] = Bun.argv.slice(2)): P
     const contentRoot = join(targetPath, "stalux");
     console.log(`📦 Initializing Stalux content in ${targetPath}...\n`);
 
+    await writeIfMissing(
+        join(targetPath, "stalux.config.ts"),
+        "stalux.config.ts",
+        getConfigTemplate(),
+    );
     const files = {
-        ...Object.fromEntries(
-            Object.entries(getConfigYamls()).map(([name, content]) => [`config/${name}`, content]),
-        ),
         "posts/hello-stalux.md": getExamplePost(),
         "about/index.md": getAboutMd(),
         "words/_template.md": getWordsTemplate(),
@@ -263,7 +287,7 @@ function printHelp() {
     stalux init my-blog  Initialize in a subdirectory
 
   What it does:
-    - Creates stalux/config/*.yml (all configuration files)
+    - Creates stalux.config.ts (typed site settings)
     - Creates stalux/posts/hello-stalux.md (example post)
     - Creates stalux/about/index.md (about page)
     - Creates stalux/words/ (example quotes)
@@ -281,13 +305,15 @@ function printNextSteps() {
     console.log("");
     console.log("    1. Add stalux to your astro.config.ts:");
     console.log('       import stalux from "@xingwangzhe/stalux";');
-    console.log('       integrations: [stalux({ contentDir: "stalux" })],');
+    console.log('       import config from "./stalux.config";  // integrations: [stalux(config)]');
     console.log("");
     console.log("    2. Add content collections to src/content.config.ts:");
     console.log(
         '       import { defineCollections } from "@xingwangzhe/stalux/schemas/collections";',
     );
-    console.log('       export const collections = defineCollections({ contentDir: "stalux" });');
+    console.log(
+        '       import config from "../stalux.config";  // export const collections = defineCollections(config);',
+    );
     console.log("");
     console.log("    3. Start writing content in stalux/posts/");
     console.log("    4. Run: bun run dev");

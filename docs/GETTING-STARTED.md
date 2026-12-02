@@ -12,7 +12,7 @@ Stalux 同时提供两种使用方式，功能一致：
 | 项 | 要求 |
 | --- | --- |
 | Node.js | `>= 26`（见 `package.json` 的 `engines`） |
-| Astro | `^7.4.4`（主题声明为 peerDependency，插件模式会自动安装） |
+| Astro | `^7.4.14`（主题声明为 peerDependency，插件模式会自动安装） |
 | 包管理器 | 推荐 Bun；仓库和 EdgeOne 构建使用 Bun 1.4.5 |
 | 站点输出 | `output: "static"`，不需要 SSR 适配器 |
 
@@ -24,21 +24,35 @@ Stalux 同时提供两种使用方式，功能一致：
 bun create astro                    # 选择 minimal 空模板
 cd myblog
 bun add @xingwangzhe/stalux         # 所有主题依赖自动包含
-bunx stalux init                    # 生成 stalux/ 内容目录
+bunx stalux init                    # 生成 stalux.config.ts 与 Markdown 示例
 ```
 
-`stalux init` 只生成 `stalux/` 下的内容配置和示例文章，不会覆盖已有的 `package.json`、`astro.config.ts`、`src/content.config.ts`；已存在的文件也不会被覆盖。
+CLI 保留已有文件，打印下方两个 Astro 入口的接线方法。在生成的配置中填写实际站点地址。
 
-### 2. 配置 `astro.config.ts`
+### 2. 填写共享配置并注册集成
+
+```ts title="stalux.config.ts"
+import { defineStaluxConfig } from "@xingwangzhe/stalux/config";
+
+export default defineStaluxConfig({
+    contentDir: "stalux",
+    settings: {
+        site: { title: "My blog", description: "Notes", url: "https://example.com", timezone: "Asia/Shanghai" },
+        author: { name: "Alex", avatar: "/avatar.png", bio: "Writer" },
+    },
+});
+```
+
+在 Astro 配置中注册：
 
 ```ts title="astro.config.ts"
 import { defineConfig } from "astro/config";
 import stalux from "@xingwangzhe/stalux";
+import config from "./stalux.config";
 
 export default defineConfig({
     output: "static",
-    site: "https://example.com",
-    integrations: [stalux({ contentDir: "stalux" })],
+    integrations: [stalux(config)],
 });
 ```
 
@@ -55,7 +69,7 @@ export default defineConfig({
 ```ts title="astro.config.ts"
 integrations: [
     stalux({
-        contentDir: "stalux",
+        ...config,
         sitemap: { filter: (page) => page.startsWith("https://example.com/posts/") },
         expressiveCode: { themes: ["dark-plus"], useDarkModeMediaQuery: false },
     }),
@@ -69,7 +83,9 @@ integrations: [
 ```ts title="src/content.config.ts"
 import { defineCollections } from "@xingwangzhe/stalux/schemas/collections";
 
-export const collections = defineCollections({ contentDir: "stalux" });
+import config from "../stalux.config";
+
+export const collections = defineCollections(config);
 ```
 
 ### 4. 启动开发服务器
@@ -93,18 +109,6 @@ bun run dev
 
 ```text
 stalux/
-├── config/               # YAML 配置
-│   ├── site.yml          # 站点元信息
-│   ├── author.yml        # 作者信息
-│   ├── navs.yml          # 导航菜单
-│   ├── footer.yml        # 页脚配置
-│   ├── links.yml         # 友情链接
-│   ├── comment.yml       # 评论配置
-│   ├── head.yml          # 统计和自定义 head
-│   ├── media-links.yml   # 社交媒体
-│   ├── promote.yml       # LLM 推广 / Markdown 导出
-│   ├── ai-discovery.yml  # AI 发现文件
-│   └── typetexts.yml     # 首页打字机文本
 ├── posts/                # 博客文章（Markdown）
 ├── about/index.md        # 关于页面
 └── words/                # 随想 / 语录

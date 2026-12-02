@@ -7,7 +7,7 @@
  * 所有默认路径相对于包内的 src/components/stalux/ 目录。
  */
 
-import type { ComponentOverrideMap } from "../config";
+import type { ComponentOverrideMap } from "../config.ts";
 
 // ---------------------------------------------------------------------------
 // 可覆盖组件清单（相对于包内 src/ 目录）
@@ -15,10 +15,10 @@ import type { ComponentOverrideMap } from "../config";
 
 export const STALUX_COMPONENTS = {
     // Layout
-    Head: "layouts/head.astro",
-    Footer: "layouts/footer.astro",
-    Navs: "layouts/navs.astro",
-    ListPage: "layouts/listPage.astro",
+    Head: "layout/head.astro",
+    Footer: "layout/footer.astro",
+    Navs: "layout/navs.astro",
+    ListPage: "layout/listPage.astro",
 
     // Common
     Author: "common/author.astro",

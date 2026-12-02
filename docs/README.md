@@ -7,7 +7,7 @@ README 只保留主题介绍、安装、使用和部署入口，细节都收在�
 | 文档 | 内容 |
 | --- | --- |
 | [快速开始](./GETTING-STARTED.md) | 环境要求、插件 / 模板两种安装方式、项目结构、开发命令、诊断日志 |
-| [配置说明](./CONFIGURATION.md) | `stalux/config/*.yml` 全量说明，accentColor、作者、天气、评论、AI 发现等 |
+| [配置说明](./CONFIGURATION.md) | `settings` 全量说明，accentColor、作者、天气、评论、AI 发现等 |
 | [功能行为](./FEATURES.md) | 打字机、图片图注、灯箱、代码主题、Waline、软导航、背景等运行时行为 |
 | [字体](./FONTS.md) | 中文按页字体子集、缓存、字体许可 |
 | [搜索](./SEARCH.md) | Orama、CJK 混合索引、`searchKeywords`、降级行为 |

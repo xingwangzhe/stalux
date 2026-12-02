@@ -26,7 +26,7 @@ Astro 博客主题，内置中文字体子集、Orama 搜索、Markdown 渲染�
 bun create astro                    # 选择 minimal 空模板
 cd myblog
 bun add @xingwangzhe/stalux         # 主题及全部依赖
-bunx stalux init                    # 生成 stalux/ 内容目录
+bunx stalux init                    # 生成 stalux.config.ts 与 Markdown 示例
 ```
 
 配置 `astro.config.ts`：
@@ -34,11 +34,11 @@ bunx stalux init                    # 生成 stalux/ 内容目录
 ```ts title="astro.config.ts"
 import { defineConfig } from "astro/config";
 import stalux from "@xingwangzhe/stalux";
+import config from "./stalux.config";
 
 export default defineConfig({
     output: "static",
-    site: "https://example.com",
-    integrations: [stalux({ contentDir: "stalux" })],
+    integrations: [stalux(config)],
 });
 ```
 
@@ -47,14 +47,16 @@ export default defineConfig({
 ```ts title="src/content.config.ts"
 import { defineCollections } from "@xingwangzhe/stalux/schemas/collections";
 
-export const collections = defineCollections({ contentDir: "stalux" });
+import config from "../stalux.config";
+
+export const collections = defineCollections(config);
 ```
 
 ```bash
 bun run dev   # http://localhost:4321
 ```
 
-`stalux init` 只生成 `stalux/` 下的配置和示例内容，不会覆盖已有的 `package.json`、`astro.config.ts` 或 `src/content.config.ts`。
+按实际部署域名填写项目配置中的站点地址。
 
 ### 从源码运行
 
@@ -69,13 +71,23 @@ bun run dev
 
 ## 常用配置
 
-站点信息、导航、作者、评论和统计都在 `stalux/config/` 的 YAML 里。换主题色只需要：
+在项目根目录创建共享配置。可选字段 `settings.site.accentColor` 接受六位 HEX 颜色。
 
-```yaml title="stalux/config/site.yml"
-accentColor: "#FFD76A"
+```ts title="stalux.config.ts"
+import { defineStaluxConfig } from "@xingwangzhe/stalux/config";
+
+export default defineStaluxConfig({
+    contentDir: "stalux",
+    settings: {
+        site: { title: "My blog", description: "Notes", url: "https://example.com", timezone: "Asia/Shanghai" },
+        author: { name: "Alex", avatar: "/avatar.png", bio: "Writer" },
+    },
+});
 ```
 
 `accentColor` 接受六位 HEX，同时驱动主题与 Waline 的强调色。其余字段见 [配置说明](./docs/CONFIGURATION.md)。
+
+可单独安装兼容的主题包，并通过顶层 `theme` 切换布局。见[主题分发与覆写](./docs/COMPONENTS.md)。
 
 ## 部署
 
@@ -91,7 +103,7 @@ bun run preview   # 本地预览生产产物
 | 文档 | 内容 |
 | --- | --- |
 | [快速开始](./docs/GETTING-STARTED.md) | 环境要求、两种安装方式、目录结构、开发命令、诊断日志 |
-| [配置说明](./docs/CONFIGURATION.md) | `stalux/config/*.yml` 全量字段、主题色、天气、评论、AI 发现 |
+| [配置说明](./docs/CONFIGURATION.md) | `settings` 全量字段、主题色、天气、评论、AI 发现 |
 | [功能行为](./docs/FEATURES.md) | 打字机、图注、灯箱、代码主题、归档、软导航、背景 |
 | [字体](./docs/FONTS.md) | 中文按页字体子集、缓存、字体许可 |
 | [搜索](./docs/SEARCH.md) | `orama` 配置、PT15 索引、`searchKeywords` 与升级迁移 |

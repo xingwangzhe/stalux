@@ -9,7 +9,7 @@ const cli = fileURLToPath(new URL("../scripts/cli.ts", import.meta.url));
 let tempDir: string;
 
 function run(...args: string[]) {
-    return spawnSync("node", [cli, ...args], {
+    return spawnSync("bun", [cli, ...args], {
         cwd: tempDir,
         encoding: "utf8",
     });
@@ -39,7 +39,7 @@ describe("Stalux CLI", () => {
     it("creates the content scaffold and leaves existing files untouched", () => {
         expect(run("init").status).toBe(0);
 
-        const config = join(tempDir, "stalux/config/site.yml");
+        const config = join(tempDir, "stalux.config.ts");
         const post = join(tempDir, "stalux/posts/hello-stalux.md");
         expect(existsSync(config)).toBe(true);
         expect(readFileSync(post, "utf8")).toContain("title: Hello Stalux!");
@@ -48,7 +48,7 @@ describe("Stalux CLI", () => {
         const secondRun = run("init");
 
         expect(secondRun.status).toBe(0);
-        expect(secondRun.stdout).toContain("stalux/config/site.yml (exists, skipped)");
+        expect(secondRun.stdout).toContain("stalux.config.ts (exists, skipped)");
         expect(readFileSync(config, "utf8")).toBe("custom config\n");
     });
 });

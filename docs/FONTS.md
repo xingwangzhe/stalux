@@ -49,3 +49,5 @@ Stalux 内置正文字体 LXGW WenKai（霞鹜文楷）和可变代码字体 Goo
 | Latin Modern Math | GUST Font License / LPPL-1.3c | [LICENSE-GUST.txt](../LICENSES/LICENSE-GUST.txt) |
 
 字体与许可全文会同步到消费项目的 `public/fonts/`，使线上 WOFF2 文件与许可一并可访问。完整许可范围见 [许可](./LICENSING.md)。
+
+站点配置入口见[配置说明](CONFIGURATION.md)。

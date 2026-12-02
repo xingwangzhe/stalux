@@ -24,6 +24,8 @@ Each page downloads only the characters it needs.
 
 ## 🚀 How to Use
 
+Configure the site in `stalux.config.ts`. Share that configuration with the Astro integration and the content collections. A separate theme package can supply layouts and components through the `theme` option.
+
 **Dual-mode:** Use as a source template or install as an npm package.
 
 ```bash

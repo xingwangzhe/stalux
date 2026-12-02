@@ -7,27 +7,24 @@ categories:
     - Theme Config
 date: "2025-05-10 10:00:00"
 updated: "2026-11-20 14:10:32"
-desc: Complete configuration file structure of the Stalux theme — each config section is now a separate YAML file under stalux/config/, with Zod schema validation.
+desc: Typed site settings, collection registration and migration from YAML.
 abbrlink: 0b563d42
 ---
 
 ## Configuration File Structure
 
-The Stalux theme uses Astro content collections. Configuration files are stored as individual YAML files under `stalux/config/`, each validated by a dedicated Zod schema. `site.yml` accepts an optional six-digit HEX `accentColor` (default `#FFD76A`) that controls the theme, badges with light fills on the dark theme, and Waline accent. Leave it out to use the default. Existing config files need no migration for this option. Stalux v1.29.1 applies this default at runtime as well as in the schema, covering Astro YAML collection data that omits Zod defaults. See [_config_basic.md](/posts/ad81245d/) for the v1.29.0 compatibility incident and details:
+Create this shared module at the project root and pass it to both Astro entry points. When migrating from YAML, copy all desired sections into `settings` before switching.
 
-```bash
-stalux/config/
-├── site.yml          # Site identity: title, url, description, lang, timezone, canonical, favicon
-├── author.yml        # Author info: name, avatar, bio, optional jobTitle
-├── head.yml          # Analytics & custom <head>: Google Analytics, Bing Clarity, Umami, anyhead
-├── navs.yml          # Navigation bar items
-├── typetexts.yml     # Homepage typing animation texts
-├── media-links.yml   # Social media links (rendered with simple-icons SVGs)
-├── links.yml         # Friend links: title, description, sites list
-├── footer.yml        # Footer: buildtime, copyright, theme, beian, badges, custom HTML
-├── comment.yml       # Comment system (Waline): enabled toggle + waline config
-├── promote.yml       # Visually clipped public agent context + export_md toggle
-└── ai-discovery.yml  # AI discovery (llms.txt, llms-full.txt) and browser WebMCP toggle
+```ts title="stalux.config.ts"
+import { defineStaluxConfig } from "@xingwangzhe/stalux/config";
+
+export default defineStaluxConfig({
+    contentDir: "stalux",
+    settings: {
+        site: { title: "My blog", description: "Notes", url: "https://example.com", timezone: "Asia/Shanghai" },
+        author: { name: "Alex", avatar: "/avatar.png", bio: "Writer" },
+    },
+});
 ```
 
 The schema definitions are in `src/schemas/config.ts`, using `z.discriminatedUnion("id")` to join them into a single `config` collection.
@@ -56,11 +53,11 @@ The Stalux demo uses `always` with `build.format: "directory"`. This generates `
 
 ## Quick Start
 
-1. Set your site identity in `site.yml`
-2. Add your name/bio in `author.yml`; optionally add the public `jobTitle` for JSON-LD
-3. Configure navigation in `navs.yml`
-4. Add social links in `media-links.yml`
-5. Add analytics in `head.yml` when needed (`bingClarityId` is the Microsoft Clarity Project ID)
+1. Set your site identity in `settings.site`
+2. Add your name/bio in `settings.author`; optionally add the public `jobTitle` for JSON-LD
+3. Configure navigation in `settings.navs`
+4. Add social links in `settings["media-links"]`
+5. Add analytics in `settings.head` when needed (`bingClarityId` is the Microsoft Clarity Project ID)
 6. Build: `bun run build`
 
 ## Bundled Integrations (Zero Configuration)
@@ -88,13 +85,13 @@ See the `_config_*.md` article series under `stalux/posts/` for each config sect
 
 | Article                      | Covers                                    |
 | ---------------------------- | ----------------------------------------- |
-| `_config_basic.md`           | site.yml, author.yml, content collections |
-| `_config_header_and_head.md` | head.yml, navs.yml                        |
-| `_config_text_media.md`      | typetexts.yml, media-links.yml, links.yml |
-| `_config_footer.md`          | footer.yml                                |
-| `_config_comment.md`         | comment.yml                               |
-| `_config_llm_promote.md`     | promote.yml, ai-discovery.yml             |
+| `_config_basic.md`           | settings.site, settings.author, content collections |
+| `_config_header_and_head.md` | settings.head, settings.navs                        |
+| `_config_text_media.md`      | settings.typetexts, settings["media-links"], settings.links |
+| `_config_footer.md`          | settings.footer                                |
+| `_config_comment.md`         | settings.comment                               |
+| `_config_llm_promote.md`     | settings.promote, settings["ai-discovery"]             |
 | `_config_code.md`            | Expressive Code (bundled, zero-config)    |
 | `_markdown.md`               | Markdown rendering & Sätteri processor    |
 
-Visitor weather is optional: set `weather: { enabled: true }` in `stalux/config/site.yml` to show it as plain text in the footer (with visitor IP and approximate location) and below the desktop article clock. Omitted or `false` disables it. It automatically requests an approximate city from IP.SB (with IPinfo as fallback) and weather from Open-Meteo, only while visible; no browser GPS permission is requested. These external services receive the visitor IP, and Open-Meteo receives rounded coordinates. A 20-minute session cache stores the city, visitor IP and weather, without coordinates. Visitors behind VPNs may see the exit city. Hidden tabs, offscreen cards and Astro navigation stop work; unavailable services show a retry action and retain previous weather. Open-Meteo's free endpoint is for non-commercial use subject to its limits; the card links to its attribution licence. No server endpoint or extra package is needed.
+Visitor weather is optional: set `weather: { enabled: true }` in `settings.site` to show it as plain text in the footer (with visitor IP and approximate location) and below the desktop article clock. Omitted or `false` disables it. It automatically requests an approximate city from IP.SB (with IPinfo as fallback) and weather from Open-Meteo, only while visible; no browser GPS permission is requested. These external services receive the visitor IP, and Open-Meteo receives rounded coordinates. A 20-minute session cache stores the city, visitor IP and weather, without coordinates. Visitors behind VPNs may see the exit city. Hidden tabs, offscreen cards and Astro navigation stop work; unavailable services show a retry action and retain previous weather. Open-Meteo's free endpoint is for non-commercial use subject to its limits; the card links to its attribution licence. No server endpoint or extra package is needed.

@@ -1,4 +1,5 @@
 /// <reference path="./env.d.ts" />
+import { readBuildSettings } from "./internal/build-settings";
 import { compactStylesPlugin } from "./internal/compact-styles.ts";
 import { modernCssTargets } from "./internal/modern-css.ts";
 import { createSitemapIntegrations } from "./internal/sitemap-integration";
@@ -133,14 +134,16 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
                     path.join(srcDir, "scripts"),
                     path.resolve(srcDir, "../package.json"),
                     path.join(srcDir, "styles"),
-                    JSON.stringify([styleNames, modernCssTargets, trailingSlash]) +
+                    JSON.stringify([styleNames, modernCssTargets, trailingSlash, opt.settings]) +
                         (await Bun.file(path.join(srcDir, "internal/compact-styles.ts")).text()) +
                         (await Bun.file(path.join(srcDir, "internal/offscreen-layout.ts")).text()),
-                    path.resolve(
-                        Bun.fileURLToPath(config.root),
-                        opt.contentDir ?? "stalux",
-                        "config",
-                    ),
+                    opt.settings
+                        ? undefined
+                        : path.resolve(
+                              Bun.fileURLToPath(config.root),
+                              opt.contentDir ?? "stalux",
+                              "config",
+                          ),
                 );
 
                 // 1. 注入 Vite 别名 + 组件覆盖插件 + Vue 特性标记（Waline 依赖）
@@ -184,7 +187,12 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
                             sourcemap: config.vite.build?.sourcemap ?? false,
                         },
                         resolve: {
-                            alias: createViteAliases(srcDir),
+                            alias: createViteAliases(
+                                srcDir,
+                                Bun.fileURLToPath(config.root),
+                                opt.theme,
+                                opt.components,
+                            ),
                         },
                         plugins: [
                             swupDebugPlugin(command === "dev" || Bun.env.STALUX_SWUP_DEBUG === "1"),
@@ -299,46 +307,18 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
                     markdownLogger.warn(`注入 markdown 插件失败: ${describeError(error)}`);
                 }
 
-                // 6. 站点 URL 单源化：以 stalux/config/site.yml 的 url 为准
-                // sitemap 与 context.site 都派生自 astro.config 的 site 字段，
-                // 这里在构建前将其与主题配置对齐，避免输出与配置不一致的 URL
-                // （例如 README 里的 https://example.com 占位、或用户只改了 site.yml 忘了改 astro.config）。
-                try {
-                    const contentDir = opt.contentDir ?? "stalux";
-                    const siteYamlPath = path.resolve(
-                        process.cwd(),
-                        contentDir,
-                        "config",
-                        "site.yml",
-                    );
-                    const siteYaml = await Bun.file(siteYamlPath).text();
-                    const urlMatch = siteYaml.match(/^url\s*:\s*(.+)$/mu);
-                    const rawYamlUrl = urlMatch?.[1];
-                    const yamlUrl = rawYamlUrl
-                        ?.trim()
-                        .replace(/^["']|["']$/gu, "")
-                        .replace(/\/+$/u, "");
-                    if (yamlUrl) {
-                        const configuredSite = config.site?.replace(/\/+$/u, "");
-                        if (!configuredSite || configuredSite === "https://example.com") {
-                            // 未配置或为占位符 → 直接以 site.yml 为准
-                            updateConfig({ site: yamlUrl });
-                            logger.info(
-                                `Stalux: site set to ${yamlUrl} (from ${contentDir}/config/site.yml)`,
-                            );
-                        } else if (configuredSite !== yamlUrl) {
-                            // 用户显式配置了不同的域名 → 保留用户配置，但提示差异
-                            logger.warn(
-                                `Stalux: astro.config site (${configuredSite}) 与 ${contentDir}/config/site.yml 的 url (${yamlUrl}) 不一致。` +
-                                    "sitemap 将使用 astro.config 的 site，llms.txt / *.md 导出将使用 site.yml 的 url，请统一二者。",
-                            );
-                        }
-                    }
-                } catch (error) {
-                    if ((error as { code?: string }).code === "ENOENT") {
-                        configLogger.debug("site.yml not found; site sync skipped");
-                    } else {
-                        configLogger.warn(`site sync failed: ${describeError(error)}`);
+                const settingsUrl = readBuildSettings(
+                    opt,
+                    Bun.fileURLToPath(config.root),
+                ).site?.url.replace(/\/+$/u, "");
+                if (settingsUrl) {
+                    const configuredSite = config.site?.replace(/\/+$/u, "");
+                    if (!configuredSite || configuredSite === "https://example.com") {
+                        updateConfig({ site: settingsUrl });
+                    } else if (configuredSite !== settingsUrl) {
+                        logger.warn(
+                            `astro.config site (${configuredSite}) differs from Stalux settings.site.url (${settingsUrl})`,
+                        );
                     }
                 }
 
@@ -420,3 +400,10 @@ export default stalux;
 
 // 便捷导出：带默认行号的 Expressive Code 集成（也可从 @xingwangzhe/stalux/expressive-code 导入）
 export { expressiveCode } from "./expressive-code";
+export {
+    defineTheme,
+    type HomeLayoutProps,
+    type LayoutProps,
+    type PostLayoutProps,
+    type StaluxTheme,
+} from "./theme";

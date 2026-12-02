@@ -44,3 +44,5 @@
 | [Astro View transitions 指南](https://docs.astro.build/en/guides/view-transitions/) | 脚本执行、持久元素、无障碍与降级 |
 
 本轮优先尝试 Astro 官方文档 MCP，连接返回 HTTP 403 / Error 1010；随后核对官方网页与本机安装的 Astro 7.4.1 源码。没有通过改动请求身份绕过访问限制。
+
+本文记录对应版本的实现与测量条件。当前配置入口见[配置说明](CONFIGURATION.md)。

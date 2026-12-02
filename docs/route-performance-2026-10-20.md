@@ -106,3 +106,5 @@ production motion 的 desktop/native 另记录一次远程 Clarity 0.8.72-beta `
 全部 12 轮 Google container、Clarity tag / core 和 Umami 脚本均实际完成 HTTP 200；部分 collect 在采集窗口结束时仍未完成，GA 另有 204 后 abort，均保留，不能将其写成全部统计入库成功。没有通过关闭统计或重跑挑分掩盖回退。用户要求立即发布当前版本，因此本版保留这一已知限制，未临时加入未经验证的首屏修复。TBT 不作为真实 INP。
 
 未强制 GC 的两个端点中，主题 lifecycle 注册集合稳定，但 DOM、监听器及部分 heap 有增长；本轮不能证明无内存泄漏或整体内存改善。
+
+本文记录对应版本的实现与测量条件。当前配置入口见[配置说明](CONFIGURATION.md)。

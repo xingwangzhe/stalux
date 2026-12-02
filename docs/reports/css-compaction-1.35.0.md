@@ -47,3 +47,5 @@ Lightning CSS 目标为 Chrome 154、Firefox 157、Safari 26.6；现代 `rgb()`�
 - 复用的无头测试会话出现过 Partytown 0.14.5 worker 异常；独立可见 Chrome 的完整复测以及旧版 1.34.0、新版 1.35.0 的部署预览均未复现。本次未修改 analytics-runtime.ts，不把会话重建表述为统计代码修复。
 
 共享主样式 gzip 从 6284 bytes 降至 5390 bytes（下降 14.23%），Brotli 从 5537 降至 4763（下降 13.98%）。逐个变更 CSS 文件的压缩体积均下降，无局部增长。
+
+本文记录对应版本的实现与测量条件。当前配置入口见[配置说明](../CONFIGURATION.md)。

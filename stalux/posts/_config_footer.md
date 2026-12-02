@@ -7,53 +7,66 @@ categories:
     - Theme Config
 date: "2025-05-10 15:00:00"
 updated: "2026-07-22 12:00:00"
-desc: Footer configuration from footer.yml — buildtime, copyright, badges, beian, and custom HTML.
+desc: Footer configuration from settings.footer — buildtime, copyright, badges, beian, and custom HTML.
 abbrlink: dd30cf92
 ---
 
 ## Overview
 
-Footer configuration is in `stalux/config/footer.yml`:
+Footer configuration is in `settings.footer`:
 
-```yaml
-id: footer
-buildtime: "2025-05-01T10:00:00" # Build time for uptime display
-copyright:
-    enabled: true
-    startYear: 2024
-    customText: ""
-theme:
-    showPoweredBy: true
-    showThemeInfo: true
-beian:
-    icp:
-        enabled: false
-        number: ""
-    security:
-        enabled: false
-        text: "Public Security Filing"
-        number: "XXXXXXXXXXXX"
-badges:
-    - label: "Powered by"
-      message: "Astro"
-      color: "orange"
-      style: "flat-square"
-      href: "https://astro.build/"
-    # ... more badges ...
-    # Collapsible badge group (v1.1+):
-    - title: "Blog Community"
-      collapsed: true
-      items:
-          - label: "Community A"
-            message: "Community"
-            color: "green"
-            href: "https://example.com"
-          - label: "Community B"
-            message: "Navigation"
-            color: "yellow"
-            href: "https://example.org"
-custom: |
-    <div id="custom-footer-hook"></div>
+```ts title="stalux.config.ts · settings"
+footer: {
+    buildtime: "2025-05-01T10:00:00",
+    copyright: {
+        enabled: true,
+        startYear: 2024,
+        customText: ""
+    },
+    theme: {
+        showPoweredBy: true,
+        showThemeInfo: true
+    },
+    beian: {
+        icp: {
+            enabled: false,
+            number: ""
+        },
+        security: {
+            enabled: false,
+            text: "Public Security Filing",
+            number: "XXXXXXXXXXXX"
+        }
+    },
+    badges: [
+        {
+            label: "Powered by",
+            message: "Astro",
+            color: "orange",
+            style: "flat-square",
+            href: "https://astro.build/"
+        },
+        {
+            title: "Blog Community",
+            collapsed: true,
+            items: [
+                {
+                    label: "Community A",
+                    message: "Community",
+                    color: "green",
+                    href: "https://example.com"
+                },
+                {
+                    label: "Community B",
+                    message: "Navigation",
+                    color: "yellow",
+                    href: "https://example.org"
+                }
+            ]
+        }
+    ],
+    custom: "<div id=\"custom-footer-hook\"></div>\n"
+},
 ```
 
 ## Badge Types

@@ -51,3 +51,5 @@ searchKeywords: [别名, 缩写]
 ## 搜索弹窗与 WebMCP
 
 搜索弹窗和 WebMCP 的 `stalux_search_posts` 共享检索能力，但输出不同：弹窗返回页面结果，WebMCP 返回分页元信息与摘要。工具细节见 [WebMCP](./WEBMCP.md)。
+
+站点配置入口见[配置说明](CONFIGURATION.md)。

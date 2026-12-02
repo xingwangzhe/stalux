@@ -16,6 +16,8 @@ abbrlink: 55a885fa
 
 The Stalux theme uses [Expressive Code](https://expressive-code.com/) to provide powerful code display features, including syntax highlighting, editor/terminal frames, and automatic line wrapping. This article explains how to configure and use these features.
 
+Set Expressive Code options on the shared configuration passed to the Stalux integration. The `expressiveCode` option sits alongside `settings`.
+
 ## Syntax Highlighting
 
 Expressive Code uses the same Shiki engine as VS Code to provide accurate syntax highlighting for over 100 languages.

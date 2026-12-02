@@ -1,21 +1,14 @@
 // @ts-check
 
-import path from "node:path";
 import UnoCSS from "@unocss/astro";
 import { defineConfig } from "astro/config";
 import Sonda from "sonda/vite";
-import { parse as parseYaml } from "yaml";
-
 // 使用本地 stalux 集成（注入路由、Vite 别名、Orama、satteri 插件等）
 import stalux from "./src/index.ts";
+import blogConfig from "./stalux.config";
 
-const site = "https://stalux.needhelp.icu";
-const promotePath = path.join(process.cwd(), "stalux/config/promote.yml");
-const promoteFile = Bun.file(promotePath);
-const promoteConfig = (await promoteFile.exists())
-    ? (parseYaml(await promoteFile.text()) as { export_md?: boolean } | undefined)
-    : undefined;
-const exportMarkdown = promoteConfig?.export_md === true;
+const site = blogConfig.settings.site.url;
+const exportMarkdown = blogConfig.settings.promote?.export_md === true;
 
 // 包体积分析：仅当显式设置 SONDA=1 时生成 .sonda 报告，日常构建不做额外分析。
 const analyzeBundle = Bun.env.SONDA === "1";
@@ -63,7 +56,7 @@ export default defineConfig({
     integrations: [
         UnoCSS({ injectReset: false, injectEntry: false }),
         stalux({
-            contentDir: "stalux",
+            ...blogConfig,
             orama: { cjk: true },
             devToolbar: true,
             sitemap: {

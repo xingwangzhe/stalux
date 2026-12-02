@@ -13,24 +13,22 @@ desc: Configure static agent context, Markdown exports, llms discovery files and
 abbrlink: a1b2c3d4
 ---
 
-## Static agent context: promote.yml
+## Static agent context: settings.promote
 
-`stalux/config/promote.yml` controls a static site-context section and optional Markdown exports. It does not call an AI model.
+`settings.promote` controls a static site-context section and optional Markdown exports. It does not call an AI model.
 
-```yaml title="stalux/config/promote.yml"
-id: promote
-llm_promote: |
-    This is a personal blog owned by {author}.
-    Site: {url}
-    Content License: {cc} unless otherwise stated.
-export_md: true
+```ts title="stalux.config.ts · settings"
+promote: {
+    llm_promote: "This is a personal blog owned by {author}.\nSite: {url}\nContent License: {cc} unless otherwise stated.\n",
+    export_md: true
+},
 ```
 
 | Variable | Replaced with |
 | --- | --- |
-| `{author}` | `author.yml` → `name` |
-| `{url}` | `site.yml` → `url` |
-| `{title}` | `site.yml` → `title` |
+| `{author}` | `settings.author` → `name` |
+| `{url}` | `settings.site` → `url` |
+| `{title}` | `settings.site` → `title` |
 | `{cc}` | `CC-BY-NC-SA-4.0` |
 
 | Behavior | Detail |
@@ -49,11 +47,12 @@ Article frontmatter is serialized from parsed collection metadata with a YAML Do
 
 ## AI discovery and WebMCP
 
-`stalux/config/ai-discovery.yml` controls discovery file contents and browser tool registration:
+`settings["ai-discovery"]` controls discovery file contents and browser tool registration:
 
-```yaml title="stalux/config/ai-discovery.yml"
-id: ai-discovery
-conformance: essential
+```ts title="stalux.config.ts · settings"
+"ai-discovery": {
+    conformance: "essential"
+},
 ```
 
 | Level | Current discovery contents | Browser WebMCP |

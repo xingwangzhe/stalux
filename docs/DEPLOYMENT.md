@@ -76,4 +76,4 @@ CDN 可能缓存旧页面；核对线上时使用带随机 query 的 URL 绕缓�
 
 ## 时区
 
-站点时区由 `site.yml` 的 `timezone` 决定。无时区的 frontmatter 日期按站点时区解析，不依赖构建机器本地时区；部署到 UTC 构建机也保持一致。日期必须写成补零的 `"YYYY-MM-DD HH:MM:SS"`，否则 schema 会拒绝构建。
+站点时区由 `settings.site` 的 `timezone` 决定。无时区的 frontmatter 日期按站点时区解析，不依赖构建机器本地时区；部署到 UTC 构建机也保持一致。日期必须写成补零的 `"YYYY-MM-DD HH:MM:SS"`，否则 schema 会拒绝构建。

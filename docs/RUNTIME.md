@@ -91,3 +91,5 @@ Google Analytics、Clarity 和 Umami 使用原生 async SDK，每个会话只加
 Clarity 自行处理历史导航。主题不跨帧调用 stop/start：0.8.72-beta 异步上传压缩后仍会读取 stop 清空的元数据，因此此候选微优化已撤回。真实采集事件与性能同时验收。
 
 手机文章的阅读时长、字数与访问计数区域需保留能容纳 fallback 字体和计数加载状态的最小高度，允许内容继续扩展。不能只隐藏计数器或延迟显示正文来避免位移；验收需覆盖首次字体替换及 Vercount 从 Loading/隐藏到真实值的过程，并检查正文起点的移动。
+
+站点配置入口见[配置说明](CONFIGURATION.md)。

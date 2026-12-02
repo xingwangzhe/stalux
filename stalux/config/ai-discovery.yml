@@ -1,8 +1,0 @@
-id: ai-discovery
-
-# Conformance level: controls which AI discovery files are generated
-# "disabled"  - no files generated
-# "essential" - llms.txt + llms-full.txt (default)
-# "recommended" - same as essential
-# "complete"  - same as essential
-conformance: "essential"

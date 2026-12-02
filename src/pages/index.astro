@@ -1,71 +1,18 @@
 ---
-import "../styles/generated-home.css";
-// These shared components no longer import CSS themselves; the home page shows them at every width.
-import "../styles/generated-author.css";
-import "../styles/generated-social.css";
 import { getCollection } from "astro:content";
-import { createTranslator } from "@utils/i18n";
-
-const configEntries = await getCollection("config");
-const siteConfig = getSiteData(configEntries);
-const siteTitle = siteConfig.title;
-const siteDescription = siteConfig.description;
-const exportMarkdown = getPromoteData(configEntries)?.export_md === true;
-const { t } = createTranslator(siteConfig.lang || "zh-CN");
-
-import ToArchive from "@components/stalux/archives/toArchive.astro";
-import Author from "@components/stalux/common/author.astro";
-import DateTime from "@components/stalux/common/date.astro";
-import TextType from "@components/stalux/common/textType.astro";
-import SocialMedia from "@components/stalux/links/socialMedia.astro";
+import HomeLayout from "@layouts/HomeLayout.astro";
 import Stalux from "@layouts/Stalux.astro";
-
 import { getPromoteData, getSiteData } from "@utils/config-utils";
+
+const config = await getCollection("config");
+const { title, description, lang } = getSiteData(config);
 ---
 
-<Stalux title={siteTitle} description={siteDescription}>
-    <!-- Modern Web Guidance (html): 首页主体是具名内容分组 => <section>；不再用 <div>。 -->
-    <section
-        class="stalux-home-body stalux-u-flex stalux-u-items-center stalux-u-flex-col"
-        aria-labelledby="stalux-home-title"
-    >
-        <h1
-            id="stalux-home-title"
-            class="stalux-home-title stalux-u-text-center"
-            data-stalux-motion-region
-            data-stalux-motion-focus
-        >
-            {siteTitle}
-        </h1>
-        <h2 class="sr-only">
-            {t("ai.about")}
-        </h2>
-        <section class="agent-home-summary" aria-label="About this site">
-            <h2>About this technical blog</h2>
-            <p>
-                {siteDescription}
-                This is a personal, public, read-only knowledge base for developers and AI agents
-                looking for published technical articles, practical notes, project investigations,
-                and reproducible web engineering details. Start with the
-                {exportMarkdown && (
-                    <>
-                        <a href="/index.md">Markdown home page</a>,{" "}
-                    </>
-                )}
-                <a href="/api/posts.json">published post index</a>,
-                <a href="/openapi.json">read API description</a>, or
-                <a href="/llms.txt">agent guidance</a>. Individual posts are available as HTML{exportMarkdown &&
-                    " and Markdown"}. The <a href="/rss.xml">RSS feed</a> provides a
-                machine-readable update stream. The site does not require an account and these
-                discovery endpoints do not mutate data.
-            </p>
-        </section>
-        <section data-stalux-home-content data-stalux-motion-content>
-            <Author />
-            <TextType />
-            <DateTime />
-            <SocialMedia />
-            <ToArchive />
-        </section>
-    </section>
+<Stalux {title} {description}>
+    <HomeLayout
+        {title}
+        {description}
+        lang={lang || "zh-CN"}
+        exportMarkdown={getPromoteData(config)?.export_md === true}
+    />
 </Stalux>

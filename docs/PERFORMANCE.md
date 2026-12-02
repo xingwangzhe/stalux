@@ -68,3 +68,5 @@ bun run backgrounds:build
 Stalux 使用 UnoCSS 在主题内预编译样式，消费项目无需安装或配置 UnoCSS。生产构建会在 Astro 编译与资源哈希生成之前压缩私有 class、CSS variables 和 keyframes；公开变量、`data-*` 行为钩子、第三方组件接口和文章自定义名称保持原义。
 
 不要把动画时长当作完整导航耗时或性能提升数据；性能结论应以独立 preview 中的真实测量为准，并注明浏览器、视口、缓存与网络条件。样式维护细节见 [样式维护](./STYLING.md)。
+
+站点配置入口见[配置说明](CONFIGURATION.md)。

@@ -6,8 +6,9 @@
 
 import type { SitemapOptions } from "@astrojs/sitemap";
 
-import type { ExpressiveCodeOptions } from "./expressive-code";
-import type { StaluxComponentKey } from "./internal/override";
+import type { ExpressiveCodeOptions } from "./expressive-code.ts";
+import type { StaluxComponentKey } from "./internal/override.ts";
+import type { StaluxTheme } from "./theme.ts";
 
 /** 用户可覆盖的组件映射 */
 export type ComponentOverrideMap = Partial<Record<StaluxComponentKey, string>>;
@@ -38,6 +39,11 @@ export interface AnalyticsConfig {
 
 /** Stalux 集成选项 */
 export interface StaluxOptions {
+    /** Reusable layout and component preset. Site component overrides take precedence. */
+    theme?: StaluxTheme;
+
+    /** Settings supplied to the Astro content loader in place of YAML files. */
+    settings?: StaluxSettings;
     /** 内容目录路径（默认 "stalux"） */
     contentDir?: string;
 
@@ -70,4 +76,22 @@ export interface StaluxOptions {
      * 传 false 关闭；传对象自定义主题/样式等选项。
      */
     expressiveCode?: boolean | ExpressiveCodeOptions;
+}
+
+type ConfigInput = import("astro/zod").z.input<typeof import("./schemas/config.ts").configSchema>;
+type SettingSections = {
+    [Key in ConfigInput["id"]]: Omit<Extract<ConfigInput, { id: Key }>, "id">;
+};
+
+/** Site and author are required by the layout. Other sections enable additional features. */
+export type StaluxSettings = Pick<SettingSections, "site" | "author"> &
+    Partial<Omit<SettingSections, "site" | "author">>;
+
+/** Share one configuration between the Astro integration and content collections. */
+export function defineStaluxConfig(
+    options: StaluxOptions & { settings: StaluxSettings },
+): StaluxOptions & { settings: StaluxSettings };
+export function defineStaluxConfig(options: StaluxOptions): StaluxOptions;
+export function defineStaluxConfig(options: StaluxOptions): StaluxOptions {
+    return options;
 }

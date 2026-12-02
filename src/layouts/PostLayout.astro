@@ -1,4 +1,5 @@
 ---
+import type { PostLayoutProps as Props } from "../theme";
 import "../styles/generated-article.css";
 import { getCollection } from "astro:content";
 import PostCC from "@components/stalux/posts/postCC.astro";
@@ -10,24 +11,6 @@ import WalineComment from "@components/stalux/posts/WalineComment.astro";
 import { getCommentData, getSiteData } from "@utils/config-utils";
 import { toPublicUrl, toRoutePath } from "@utils/public-routes";
 import { buildWalineProps } from "@utils/waline";
-
-interface Props {
-    title: string;
-    description?: string;
-    date?: string;
-    updated?: string | undefined;
-    readingMinutes?: number;
-    wordCount?: number;
-    tags?: string[] | undefined;
-    categories?: string[] | undefined;
-    headings?: Array<{ depth: number; slug: string; text: string }>;
-    author?: string;
-    authorAvatar?: string;
-    prev?: { url: string; title: string } | undefined;
-    next?: { url: string; title: string } | undefined;
-    cc?: string | undefined;
-    hasImage?: boolean | undefined;
-}
 
 const props = Astro.props as Props;
 const tags = props.tags ?? [];

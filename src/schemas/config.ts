@@ -5,7 +5,7 @@
  * 通过 z.discriminatedUnion("id") 联合为 config 集合。
  */
 import { z } from "astro/zod";
-import { DEFAULT_ACCENT_COLOR } from "../utils/accent-color";
+import { DEFAULT_ACCENT_COLOR } from "../utils/accent-color.ts";
 
 // ---------------------------------------------------------------------------
 // 子 Schema（每个对应一个 config/*.yml 文件）

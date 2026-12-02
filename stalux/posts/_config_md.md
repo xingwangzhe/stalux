@@ -69,7 +69,7 @@ Writing tips:
 
 ### Article social sharing images
 
-Set `avatar` in `stalux/config/author.yml` for the default Open Graph and Twitter image. To override it for one article, set `og:image` in that article’s frontmatter. Use a publicly accessible image.
+Set `avatar` in `settings.author` for the default Open Graph and Twitter image. To override it for one article, set `og:image` in that article’s frontmatter. Use a publicly accessible image.
 
 ## about/\*.md frontmatter
 
@@ -119,9 +119,9 @@ draft: false
 Talk is cheap. Show me the `code`.
 ```
 
-## promote.yml: Markdown Export (`export_md`)
+## settings.promote: Markdown Export (`export_md`)
 
-Field in `stalux/config/promote.yml`:
+Field in `settings.promote`:
 
 - `export_md`: Boolean, default `false`. Markdown export is opt-in: only a strict `true` generates `.md` routes for the home page, posts, about, words, links, archives, categories, and tags.
 
@@ -129,9 +129,10 @@ Published article endpoints use `Content-Type: text/markdown`. Frontmatter is se
 
 Example:
 
-```yaml title="stalux/config/promote.yml"
-id: promote
-export_md: true
+```ts title="stalux.config.ts · settings"
+promote: {
+    export_md: true
+},
 ```
 
 Note:

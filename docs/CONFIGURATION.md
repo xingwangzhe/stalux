@@ -1,20 +1,36 @@
 # 配置说明
 
-站点内容与主题选项使用内容目录下的 YAML 文件（默认 `stalux/config/`）。网页路由尾斜杠在站点的 `astro.config.ts` 中配置。
+项目根目录创建共享 TypeScript 配置。按[快速开始](./GETTING-STARTED.md)将它传给 `stalux(config)` 和 `defineCollections(config)`。
 
-| 文件 | 作用 |
+```ts title="stalux.config.ts"
+import { defineStaluxConfig } from "@xingwangzhe/stalux/config";
+
+export default defineStaluxConfig({
+    contentDir: "stalux",
+    settings: {
+        site: { title: "My blog", description: "Notes", url: "https://example.com", timezone: "Asia/Shanghai" },
+        author: { name: "Alex", avatar: "/avatar.png", bio: "Writer" },
+    },
+});
+```
+
+## 从 YAML 迁移
+
+以旧 YAML 的 `id` 为 `settings` 的键，其余字段为值。提供 `settings` 时必须填写 `site`、`author`，并一次迁入要保留的全部分组。省略 `settings` 时继续加载旧 YAML。Markdown 内容保持原路径。下文示例是 `settings` 对象内的字段片段。
+
+| 配置分组 | 作用 |
 | --- | --- |
-| `site.yml` | 站点元信息、主题色、时区、天气 |
-| `author.yml` | 作者姓名、头像、简介、公开职业 |
-| `navs.yml` | 顶部导航与移动端菜单 |
-| `footer.yml` | 页脚徽章、备案、运行时间等 |
-| `links.yml` | 友情链接 |
-| `comment.yml` | Waline 评论 |
-| `head.yml` | 统计脚本与自定义 head |
-| `media-links.yml` | 社交媒体图标 |
-| `promote.yml` | LLM 提示文本、Markdown 导出 |
-| `ai-discovery.yml` | llms.txt 等 AI 发现文件、WebMCP 启停 |
-| `typetexts.yml` | 首页打字机文案 |
+| `settings.site` | 站点元信息、主题色、时区、天气 |
+| `settings.author` | 作者姓名、头像、简介、公开职业 |
+| `settings.navs` | 顶部导航与移动端菜单 |
+| `settings.footer` | 页脚徽章、备案、运行时间等 |
+| `settings.links` | 友情链接 |
+| `settings.comment` | Waline 评论 |
+| `settings.head` | 统计脚本与自定义 head |
+| `settings["media-links"]` | 社交媒体图标 |
+| `settings.promote` | LLM 提示文本、Markdown 导出 |
+| `settings["ai-discovery"]` | llms.txt 等 AI 发现文件、WebMCP 启停 |
+| `settings.typetexts` | 首页打字机文案 |
 
 ## 网页路由尾斜杠
 
@@ -36,20 +52,22 @@
 
 改完站点配置后重新构建和部署站点即可。静态托管平台需要能提供对应的 URL，切换已有站点时也要核对 Waline 的历史评论路径。首页和文件端点保留各自的地址。
 
-## 站点：`site.yml`
+## 站点：`settings.site`
 
-```yaml title="stalux/config/site.yml"
-id: site
-lang: zh-CN
-title: "我的博客"
-description: "站点描述"
-url: "https://example.com"
-accentColor: "#FFD76A"
-timezone: "Asia/Shanghai"
-favicon: "/favicon.ico"
-canonical: "https://example.com"
-rss:
-  limit: 20
+```ts title="stalux.config.ts · settings"
+site: {
+    lang: "zh-CN",
+    title: "我的博客",
+    description: "站点描述",
+    url: "https://example.com",
+    accentColor: "#FFD76A",
+    timezone: "Asia/Shanghai",
+    favicon: "/favicon.ico",
+    canonical: "https://example.com",
+    rss: {
+        limit: 20
+    }
+},
 ```
 
 | 字段 | 说明 |
@@ -64,87 +82,87 @@ rss:
 | `weather` | 访客天气组件，见下文 |
 | `rss.limit` | RSS 与 Atom 输出的最新文章数量；省略时输出全部文章 |
 
-主题颜色也可以只在 `site.yml` 里改：
+主题颜色也可以只在 `settings.site` 里改：
 
-```yaml
-accentColor: "#FFD76A"
+```ts title="stalux.config.ts · settings"
+site: {
+    accentColor: "#FFD76A"
+},
 ```
 
-## 作者：`author.yml`
+## 作者：`settings.author`
 
-```yaml title="stalux/config/author.yml"
-id: author
-name: xingwangzhe
-avatar: /avatar.png
-bio: Blog Theme Stalux
-jobTitle: Software Engineer # 可选
+```ts title="stalux.config.ts · settings"
+author: {
+    name: "xingwangzhe",
+    avatar: "/avatar.png",
+    bio: "Blog Theme Stalux",
+    jobTitle: "Software Engineer"
+},
 ```
 
 `jobTitle` 会写入首页和文章页 JSON-LD 的 `Person` 实体，帮助 Agent 识别作者的公开职业角色；它不改变页面上的作者卡片样式。这是构建期元数据，不会创建联系 API，也不会暴露私密信息，只应填写本来就准备公开的职业称谓。
 
-## 首页打字机：`typetexts.yml`
+## 首页打字机：`settings.typetexts`
 
-```yaml title="stalux/config/typetexts.yml"
-id: typetexts
-items:
-    - "Free for free, not free for charge!"
-    - "Where's the any key?"
-    - "Press F12?"
-    - "Hello World!"
+```ts title="stalux.config.ts · settings"
+typetexts: {
+    items: [
+        "Free for free, not free for charge!",
+        "Where's the any key?",
+        "Press F12?",
+        "Hello World!"
+    ]
+},
 ```
 
 默认输入 100ms / 字素、删除 33ms / 字素，完整文字停留 1500ms、清空后等待 500ms。行为细节见 [功能行为](./FEATURES.md#首页打字机)。
 
-## 评论：`comment.yml`
+## 评论：`settings.comment`
 
-```yaml title="stalux/config/comment.yml"
-id: comment
-enabled: true
-waline:
-    serverURL: https://walines.example.com
-    lang: zh-CN
-    login: "force"
-    recaptchaV3Key: ""
-    turnstileKey: ""
-    dark: true
-    reaction: false
-    meta:
-        - nick
-        - mail
-        - link
-    requiredMeta: []
-    commentSorting: "latest"
-    wordLimit: 200
-    pageSize: 10
+```ts title="stalux.config.ts · settings"
+comment: {
+    enabled: true,
+    waline: {
+        serverURL: "https://walines.example.com",
+        lang: "zh-CN",
+        login: "force",
+        recaptchaV3Key: "",
+        turnstileKey: "",
+        dark: true,
+        reaction: false,
+        meta: [
+            "nick",
+            "mail",
+            "link"
+        ],
+        requiredMeta: [],
+        commentSorting: "latest",
+        wordLimit: 200,
+        pageSize: 10
+    }
+},
 ```
 
 `enabled: false` 时不加载评论。Waline 会在接近视口时加载，在 Astro 换页前销毁，并在新页面重新挂载；资源加载失败时页面提供重新加载入口。评论正文与输入控件使用系统字体，代码使用系统等宽字体，避免继承构建期的 LXGW WenKai 页面字体子集。
 
-## 统计与自定义 head：`head.yml`
+## 统计与自定义 head：`settings.head`
 
-```yaml title="stalux/config/head.yml"
-id: head
-# googleAnalyticsId: "G-XXXXXXXXXX"
-bingClarityId: "YOUR_CLARITY_PROJECT_ID"
-# umami:
-#   id: ""
-#   url: ""
-anyhead: ""
+```ts title="stalux.config.ts · settings"
+head: {
+    bingClarityId: "YOUR_CLARITY_PROJECT_ID",
+    anyhead: ""
+},
 ```
 
 字段含义、加载时机和 GA 后台设置见 [统计](./ANALYTICS.md)。
 
-## LLM 推广与 Markdown 导出：`promote.yml`
+## LLM 推广与 Markdown 导出：`settings.promote`
 
-```yaml title="stalux/config/promote.yml"
-id: promote
-# llm_promote: |
-#   This is a personal blog site owned by {author}.
-#   Site: {url}
-#   Theme: Stalux (MIT License) - https://github.com/xingwangzhe/stalux
-#   Content License: {cc} unless otherwise stated on individual articles.
-#   All content copyright {author}. All rights reserved.
-export_md: true
+```ts title="stalux.config.ts · settings"
+promote: {
+    export_md: true
+},
 ```
 
 | 字段 | 说明 |
@@ -152,11 +170,12 @@ export_md: true
 | `llm_promote` | 向 AI 爬虫输出的隐藏版权 / 许可文本，支持 `{author}` `{url}` `{title}` `{cc}`；留空则关闭 |
 | `export_md` | 是否输出文章 Markdown 导出端点，并让 sitemap 收录 `/posts/*.md`；WebMCP 的 `stalux_read_post` 也会优先读取它 |
 
-## AI 发现：`ai-discovery.yml`
+## AI 发现：`settings["ai-discovery"]`
 
-```yaml title="stalux/config/ai-discovery.yml"
-id: ai-discovery
-conformance: "essential"
+```ts title="stalux.config.ts · settings"
+"ai-discovery": {
+    conformance: "essential"
+},
 ```
 
 | 取值 | 行为 |
@@ -167,13 +186,16 @@ conformance: "essential"
 
 WebMCP 在 `essential` / `recommended` / `complete` 下启用。详见 [WebMCP](./WEBMCP.md)。
 
-## 天气：`site.yml` 的 `weather`
+## 天气：`settings.site` 的 `weather`
 
 访客天气默认关闭：
 
-```yaml title="stalux/config/site.yml"
-weather:
-  enabled: true
+```ts title="stalux.config.ts · settings"
+site: {
+    weather: {
+        enabled: true
+    }
+},
 ```
 
 开启后显示在页脚文字区域（含访客 IP 和近似位置）及桌面文章右侧时钟下方。进入可见区域后自动向 IP.SB 查询（失败时回退到 IPinfo）近似城市，再向 Open-Meteo 查询天气，不调用浏览器 GPS。
@@ -188,15 +210,15 @@ weather:
 
 ## 导航、页脚、友链与社交
 
-| 文件 | 主要内容 |
+| 配置分组 | 主要内容 |
 | --- | --- |
-| `navs.yml` | `items` 列表，每项含 `title`、`link` 和可选的 `icon`；同时用于顶部导航和移动端抽屉 |
-在 `stalux/config/navs.yml` 的 `items[].icon` 填入 [Lucide 图标库](https://lucide.dev/icons/)中的图标名，例如 `rocket` 或 `arrow-down-0-1`。图标以 SVG 内联输出到桌面和移动导航。省略该字段时只显示链接文字。名称无效时构建输出警告，链接仍会显示。旧名称 `home`、`wormhole` 分别兼容 `house`、`shell`。
-| `footer.yml` | 徽章分组、备案信息、版权与运行时间；折叠分组使用原生懒加载，禁用 JavaScript 时仍可展开 |
-| `links.yml` | 友情链接卡片，图标只在接近视口时请求 |
-| `media-links.yml` | 首页与页脚的社交图标，支持 `simple-icons` 名称 |
+| `settings.navs` | `items` 列表，每项含 `title`、`link` 和可选的 `icon`；同时用于顶部导航和移动端抽屉 |
+在 `settings.navs` 的 `items[].icon` 填入 [Lucide 图标库](https://lucide.dev/icons/)中的图标名，例如 `rocket` 或 `arrow-down-0-1`。图标以 SVG 内联输出到桌面和移动导航。省略该字段时只显示链接文字。名称无效时构建输出警告，链接仍会显示。旧名称 `home`、`wormhole` 分别兼容 `house`、`shell`。
+| `settings.footer` | 徽章分组、备案信息、版权与运行时间；折叠分组使用原生懒加载，禁用 JavaScript 时仍可展开 |
+| `settings.links` | 友情链接卡片，图标只在接近视口时请求 |
+| `settings["media-links"]` | 首页与页脚的社交图标，支持 `simple-icons` 名称 |
 
-页脚徽章在构建期输出为带内容哈希的独立 SVG；自定义组件传入且不在 `footer.yml` 中的徽章保留 Data URL 支持。
+页脚徽章在构建期输出为带内容哈希的独立 SVG；自定义组件传入且不在 `settings.footer` 中的徽章保留 Data URL 支持。
 
 ## 组件覆盖
 

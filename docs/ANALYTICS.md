@@ -1,18 +1,12 @@
 # 统计
 
-统计工具统一配置在 `stalux/config/head.yml`，不需要修改模板代码。
+统计工具统一配置在 `settings.head`，不需要修改模板代码。
 
-```yaml title="stalux/config/head.yml"
-id: head
-# Google Analytics 4
-# googleAnalyticsId: "G-XXXXXXXXXX"
-# Microsoft Clarity
-bingClarityId: "YOUR_CLARITY_PROJECT_ID"
-# Umami
-# umami:
-#   id: ""
-#   url: ""
-anyhead: ""
+```ts title="stalux.config.ts · settings"
+head: {
+    bingClarityId: "YOUR_CLARITY_PROJECT_ID",
+    anyhead: ""
+},
 ```
 
 ## 加载策略
@@ -42,7 +36,7 @@ GA 记录每页 URL、标题和 referrer，等共享的 Swup 内容动效 gate �
 
 主题监控官方 tag 的加载失败并允许后续页面重试；tag 加载完成与录制核心、收集请求成功分别验证。官方 npm 包仍使用托管录制引擎，不会自动把 DOM 采集移到 Worker。不要再通过 `anyhead`、Tag Manager 或其他插件重复接入同一个项目。
 
-Project ID 是公开的浏览器标识；**不要把 Clarity Data Export API token 写入这个 YAML 或任何前端代码**。如果站点使用严格 CSP、Cookie 横幅或 CMP，请由宿主站点自行配置相应策略和同意信号；主题不替站点判断法律合规。
+Project ID 是公开的浏览器标识；**不要把 Clarity Data Export API token 写入公开站点配置 或任何前端代码**。如果站点使用严格 CSP、Cookie 横幅或 CMP，请由宿主站点自行配置相应策略和同意信号；主题不替站点判断法律合规。
 
 部署后可检查脚本 URL 是否完整保留 Project ID，并在浏览器 Network 中确认出现 Clarity `/collect` 请求（收集域名可能为 `a.clarity.ms` 等区域端点）。
 

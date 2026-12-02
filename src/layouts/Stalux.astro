@@ -1,4 +1,5 @@
 ---
+import type { LayoutProps as Props } from "../theme";
 import "../styles/module-motion.css";
 import { getCollection } from "astro:content";
 import Footer from "@components/stalux/layout/footer.astro";
@@ -12,24 +13,9 @@ import {
     getPromoteData,
     getSiteData,
 } from "@utils/config-utils";
-import type { SocialImage } from "@utils/social-image";
 import { getRouteKind } from "@utils/view-transitions";
 
 const props = Astro.props as Props;
-
-interface Props {
-    title: string;
-    description: string;
-    cover?: string | undefined;
-    socialImage?: SocialImage | undefined;
-    isArticle?: boolean;
-    date?: string | undefined;
-    updated?: string | undefined;
-    tags?: string[] | undefined;
-    categories?: string[] | undefined;
-    author?: string | undefined;
-    noindex?: boolean;
-}
 
 const configEntries = await getCollection("config");
 const siteConfig = getSiteData(configEntries);

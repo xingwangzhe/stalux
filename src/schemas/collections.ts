@@ -19,6 +19,7 @@ import { defineCollection } from "astro:content";
 import { glob, type Loader } from "astro/loaders";
 import { z } from "astro/zod";
 
+import type { StaluxSettings } from "../config";
 import { isSocialImageUrl } from "../utils/social-image";
 import { configSchema } from "./config";
 
@@ -43,6 +44,7 @@ function tracedLoader(loader: Loader): Loader {
 // ---------------------------------------------------------------------------
 
 export interface CollectionPaths {
+    settings?: StaluxSettings;
     /** 内容根目录（默认 "stalux"） */
     contentDir?: string;
 }
@@ -136,14 +138,17 @@ export function defineCollections(paths: CollectionPaths = {}) {
         schema: postSchema,
     });
 
+    const settings = paths.settings;
     const config = defineCollection({
-        loader: tracedLoader(
-            glob({
-                pattern: ["*.yml"],
-                base: `${root}/config/`,
-                generateId: ({ data }) => String((data as Record<string, unknown>).id ?? ""),
-            }),
-        ),
+        loader: settings
+            ? () => Object.entries(settings).map(([id, data]) => ({ ...data, id }))
+            : tracedLoader(
+                  glob({
+                      pattern: ["*.yml"],
+                      base: `${root}/config/`,
+                      generateId: ({ data }) => String((data as Record<string, unknown>).id ?? ""),
+                  }),
+              ),
         schema: configSchema,
     });
 

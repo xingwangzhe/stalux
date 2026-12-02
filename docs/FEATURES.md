@@ -14,7 +14,7 @@
 
 ## 首页打字机
 
-由 Stalux 自有组件提供，读取 `stalux/config/typetexts.yml` 的 `items` 字符串列表，无需新增配置。
+由 Stalux 自有组件提供，读取 `settings.typetexts` 的 `items` 字符串列表，无需新增配置。
 
 | 行为 | 默认值 / 说明 |
 | --- | --- |
@@ -131,7 +131,7 @@ Waline 在接近视口时加载，在 Astro 换页前销毁，在新页面重新
 
 ## 国际化
 
-界面文案随 `site.yml` 的 `lang` 切换，内置英文 / 中文。WebMCP 工具描述也会跟随站点语言。
+界面文案随 `settings.site` 的 `lang` 切换，内置英文 / 中文。WebMCP 工具描述也会跟随站点语言。
 
 ## AI 友好接口
 

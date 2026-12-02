@@ -16,7 +16,7 @@
  */
 import { pluginLineNumbers } from "@expressive-code/plugin-line-numbers";
 import expressiveCodeBase from "astro-expressive-code";
-import { codeContainmentPlugin } from "./internal/offscreen-layout";
+import { codeContainmentPlugin } from "./internal/offscreen-layout.ts";
 
 export type ExpressiveCodeOptions = NonNullable<Parameters<typeof expressiveCodeBase>[0]>;
 

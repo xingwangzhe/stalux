@@ -62,3 +62,5 @@ Clarity 页身份不是 GA `page_view`，不能把 61 与 35 的差值直接叫�
 Partytown 仍需通过主线程代理访问 DOM，其官方文档明确说明 DOM 操作会被节流；DOM 密集脚本并非迁移后就没有主线程成本。官方也说明页面退出时的 Worker 事件不可靠，GA4 的自动退出 `user_engagement` 有已知缺失，正常 `page_view` 成功不足以证明统计功能等价。参见 [Partytown Trade-Offs](https://partytown.qwik.dev/trade-offs/)。
 
 Atomics 可缩短线程通信，但需要相应 COOP/COEP 响应头，还要验证评论、图片和其他跨域资源；本轮没有修改线上隔离策略。参见 [Partytown Atomics](https://partytown.qwik.dev/atomics/)。后续 Worker 候选需要同时通过准确页面归属、会话与退出行为、真实网络失败、跨浏览器以及相同 HTTP 条件下的性能对照，才能替换当前原生方案。
+
+本文记录对应版本的实现与测量条件。当前配置入口见[配置说明](CONFIGURATION.md)。

@@ -14,7 +14,7 @@ Stalux 内置页面内 WebMCP 工具：支持 WebMCP 的浏览器代理或扩展
 | `stalux_random_post` | 随机挑一篇文章的元信息 | `/api/posts.json` |
 | `stalux_search_posts` | 全文搜索文章 | `/orama/index.bin` |
 | `stalux_read_post` | 分段读取 Markdown；未导出时读取已索引纯文本 | Markdown / Orama |
-| `stalux_site_info` | 站点信息 + `llms.txt` / `llms-full.txt` 入口 | `site.yml`（构建期） |
+| `stalux_site_info` | 站点信息 + `llms.txt` / `llms-full.txt` 入口 | `settings.site`（构建期） |
 
 所有工具均为 `readOnlyHint: true`，不会写入站点数据或主动导航。
 
@@ -51,11 +51,12 @@ Stalux 内置页面内 WebMCP 工具：支持 WebMCP 的浏览器代理或扩展
 
 ## 开启 / 关闭
 
-跟随 `stalux/config/ai-discovery.yml` 的 `conformance` 设置：
+跟随 `settings["ai-discovery"]` 的 `conformance` 设置：
 
-```yaml
-id: ai-discovery
-conformance: "essential"   # disabled 时停止注册工具
+```ts title="stalux.config.ts · settings"
+"ai-discovery": {
+    conformance: "essential"
+},
 ```
 
 `disabled` 停止注册工具；`essential`、`recommended` 和 `complete` 均会启用。
@@ -68,10 +69,10 @@ WebMCP 是社区组草案，原生支持取决于浏览器和版本。在无原�
 
 ## 相关文件
 
-| 文件 | 作用 |
+| 配置分组 | 作用 |
 | --- | --- |
-| `stalux/config/ai-discovery.yml` | 启停 AI 发现文件与 WebMCP |
-| `stalux/config/promote.yml` | Markdown 导出与 LLM 提示文本 |
+| `settings["ai-discovery"]` | 启停 AI 发现文件与 WebMCP |
+| `settings.promote` | Markdown 导出与 LLM 提示文本 |
 | `/llms.txt`、`/llms-full.txt` | 站点 AI 发现入口 |
 | `/api/posts.json` | 文章元信息索引 |
 | `/openapi.json` | 静态接口描述 |

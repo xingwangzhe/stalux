@@ -40,3 +40,5 @@ Node 26.12.0、Bun 1.4.3、Chrome 155.0.8059.84、Playwright 1.63.0、Lighthouse
 本机完整证据：`/home/xingwangzhe/桌面/博客/work/runtime-20261017/`，包含 `validate-final.log`、`candidate10-build*.log`、`assets.json`、`consumer-final.log`、`dev-final/`、`preview-final/`、`edge-cases.json`、`header-check.json`、`layout-check/`，以及 `baseline-release/`、`candidate-release/` 内的导航、压力、CDP 轨迹和已完成 Lighthouse HTML/JSON。文件名以实际目录为准；诊断中间候选不替代最终候选证据。
 
 Astro 官方文档 MCP 返回 HTTP 403 / Error 1010，生命周期核对采用官方 View Transitions 文档及已安装 Astro 7.4.0 源码。标准依据：[Web Vitals](https://web.dev/articles/vitals)、[Astro View Transitions](https://docs.astro.build/en/guides/view-transitions/)。Lighthouse 常规加载审计不直接测量 INP，本地实验不能替代真实访客数据。
+
+本文记录对应版本的实现与测量条件。当前配置入口见[配置说明](CONFIGURATION.md)。

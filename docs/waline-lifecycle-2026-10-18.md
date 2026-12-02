@@ -38,3 +38,5 @@
 - 生产 preview 桌面/390px 手机宽度各完成 52 次真实点击导航（About 与一言往返各 26 次）：每个评论页只有 1 个面板与 1 个动态样式，离页样式为 0，生命周期注册数量保持 11，无 pageerror。真实 Waline 响应均为 HTTP 200；快速离页的 6 次 ERR_ABORTED 请求单独记录，不作为服务端错误。
 - 主动阻断 Waline JS chunk 后，重载按钮出现；撤销阻断并点击页面重载，编辑器与动态样式各恢复 1 份。该测试揭示并避免了浏览器缓存失败模块时原地 import 无法恢复的情况。
 - 生产导航实测：1440px 下吸顶 top=0、backdrop-filter 为 blur(20px) saturate(1.4)，锚点 padding=168px；390px 菜单按钮滚动后模糊，展开时 visibility=hidden，命中位置为面板导航链接。1920px 文章目录点击后标题 top=76.14px，导航底部为 60px。
+
+本文记录对应版本的实现与测量条件。当前配置入口见[配置说明](CONFIGURATION.md)。

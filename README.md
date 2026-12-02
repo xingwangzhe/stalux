@@ -26,7 +26,7 @@ Astro blog theme with CJK font subsetting, Orama search, Markdown rendering, Wal
 bun create astro                    # Choose the minimal template
 cd myblog
 bun add @xingwangzhe/stalux         # Theme and all dependencies
-bunx stalux init                    # Generate the stalux/ content directory
+bunx stalux init                    # Generate stalux.config.ts and sample Markdown
 ```
 
 Configure `astro.config.ts`:
@@ -34,11 +34,11 @@ Configure `astro.config.ts`:
 ```ts title="astro.config.ts"
 import { defineConfig } from "astro/config";
 import stalux from "@xingwangzhe/stalux";
+import config from "./stalux.config";
 
 export default defineConfig({
     output: "static",
-    site: "https://example.com",
-    integrations: [stalux({ contentDir: "stalux" })],
+    integrations: [stalux(config)],
 });
 ```
 
@@ -47,14 +47,16 @@ Create `src/content.config.ts`:
 ```ts title="src/content.config.ts"
 import { defineCollections } from "@xingwangzhe/stalux/schemas/collections";
 
-export const collections = defineCollections({ contentDir: "stalux" });
+import config from "../stalux.config";
+
+export const collections = defineCollections(config);
 ```
 
 ```bash
 bun run dev   # http://localhost:4321
 ```
 
-`stalux init` only creates configuration and sample content under `stalux/`; it never overwrites an existing `package.json`, `astro.config.ts` or `src/content.config.ts`.
+Edit the generated project configuration and keep its site URL aligned with your deployment URL.
 
 ### Run from source
 
@@ -69,13 +71,23 @@ bun run dev
 
 ## Configuration
 
-Site metadata, navigation, author, comments and analytics live in YAML under `stalux/config/`. Changing the theme color takes one line:
+Create the shared module at the project root. Set the optional six-digit color in `settings.site.accentColor`.
 
-```yaml title="stalux/config/site.yml"
-accentColor: "#FFD76A"
+```ts title="stalux.config.ts"
+import { defineStaluxConfig } from "@xingwangzhe/stalux/config";
+
+export default defineStaluxConfig({
+    contentDir: "stalux",
+    settings: {
+        site: { title: "My blog", description: "Notes", url: "https://example.com", timezone: "Asia/Shanghai" },
+        author: { name: "Alex", avatar: "/avatar.png", bio: "Writer" },
+    },
+});
 ```
 
 `accentColor` accepts a six-digit HEX value and drives both the theme and Waline accents. See [Configuration](./docs/CONFIGURATION.md) for every field.
+
+Install a compatible theme package and pass its export as the top-level `theme` option. See [Theme layouts and overrides](./docs/COMPONENTS.md).
 
 ## Deployment
 
@@ -93,7 +105,7 @@ The detailed documentation is currently maintained in Chinese.
 | Document | Contents |
 | --- | --- |
 | [Getting started](./docs/GETTING-STARTED.md) | Requirements, both install modes, layout, commands, diagnostics |
-| [Configuration](./docs/CONFIGURATION.md) | Every `stalux/config/*.yml` field, color, weather, comments, AI discovery |
+| [Configuration](./docs/CONFIGURATION.md) | Every `settings` field, color, weather, comments, AI discovery |
 | [Features](./docs/FEATURES.md) | Typewriter, captions, lightbox, code theme, archives, soft navigation, backgrounds |
 | [Fonts](./docs/FONTS.md) | Per-page CJK subsets, caches, font licenses |
 | [Search](./docs/SEARCH.md) | `orama` settings, PT15 index, `searchKeywords` and migration |

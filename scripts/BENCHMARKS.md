@@ -24,3 +24,5 @@ bun run benchmark:performance /absolute/theme-checkout /absolute/font.json font-
 Font cases warm the native subset cache to separate character extraction from WOFF2 generation. The UTF-8 offset baseline reproduces the original prefix-decoding algorithm when the old checkout lacks the new helper. Template compaction deliberately uses sizes that the existing Astro compiler can parse; one shared compiler instance is warmed and reused as in a real build. Report end-to-end compaction separately from the isolated offset algorithm.
 
 Microbenchmark RSS and heap fields are sample-end snapshots, not per-operation peak memory. GNU time reports maximum resident set size, not the sum of concurrently resident child processes. Keep these measurements distinct, publish ranges with medians, and do not infer real-user INP from Lighthouse TBT.
+
+站点配置入口见[配置说明](../docs/CONFIGURATION.md)。
