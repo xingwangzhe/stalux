@@ -41,8 +41,6 @@ const FONT_INPUT = "src/assets/fonts/LXGWWenKai-Regular.woff2";
 const CODE_FONT_INPUT = "src/assets/fonts/GoogleSansCode.woff2";
 const CODE_FONT_ITALIC_INPUT = "src/assets/fonts/GoogleSansCode-Italic.woff2";
 
-const PAGE_SLICE_OUT_DIR = "node_modules/.astro/stalux-page-fonts";
-
 /**
  * Characters always reserved in every page subset, regardless of page content.
  *
@@ -61,8 +59,6 @@ const preparedFonts = new WeakMap<Buffer, FontSubsetter>();
 // ---------------------------------------------------------------------------
 
 export interface FontInputs {
-    /** Build-time per-page subset cache, outside dist so incremental builds can reuse it. */
-    pageSubsetDir: string;
     fontBuffer: Buffer;
     /** Absolute path to the code font woff2 */
     codeNormal: string;
@@ -124,7 +120,6 @@ export async function resolveFontInputs(
         `Native page-font source ready (LXGW ${(fontBuffer.length / 1024 / 1024).toFixed(1)} MB)`,
     );
     return {
-        pageSubsetDir: resolve(projectRoot, PAGE_SLICE_OUT_DIR),
         fontBuffer,
         codeNormal,
         codeItalic,

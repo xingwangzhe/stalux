@@ -1,0 +1,267 @@
+import { existsSync } from "node:fs";
+import { createRequire } from "node:module";
+import path from "node:path";
+import type { AstroIntegrationLogger } from "astro";
+import { parse } from "parse5";
+import { describeError } from "../utils/diagnostics";
+import { forEachBounded } from "./bounded-tasks.ts";
+import {
+    clearPageFontSubsets,
+    readLinkedStylesheetText,
+    removePageFontStyles,
+    scanSharedFontGlyphs,
+    sharedFontCacheKey,
+    writePageFontSubsetIntoDocumentAsync,
+    writeSharedFontSubsetsAsync,
+} from "./font-slices";
+import { findHtmlImages } from "./html-images";
+import { createHtmlMutationEmitter } from "./html-output";
+import { promoteCodeStyles } from "./html-styles";
+import { type ImageDimensions, updateLocalImageDimensions } from "./image-dimensions";
+import { containMermaidSvgs } from "./offscreen-layout";
+import { createPageOutputCache } from "./page-output-cache";
+import { loadCoverEncoder, restoreCoverFiles, upgradeCoverImages } from "./post-cover";
+import { normalizeRouteHrefs } from "./route-hrefs";
+
+interface StaticOutputOptions {
+    outDir: string;
+    publicDir: string;
+    cacheDir: string;
+    siteOrigin: string | undefined;
+    trailingSlash: boolean;
+    bodyFont?: Buffer | undefined;
+    logger: AstroIntegrationLogger;
+}
+
+export async function optimizeStaticOutput({
+    outDir,
+    publicDir,
+    cacheDir,
+    siteOrigin,
+    trailingSlash,
+    bodyFont,
+    logger,
+}: StaticOutputOptions): Promise<void> {
+    const started = performance.now();
+    const coverCacheDir = path.join(cacheDir, "stalux-post-covers");
+    const pageFontOutputDir = path.join(outDir, "_astro", "fonts");
+    const pageFontData = bodyFont && {
+        fontBuffer: bodyFont,
+        cacheDir: path.join(cacheDir, "stalux-page-fonts"),
+    };
+    // Astro's Markdown image transform drops arbitrary lazy-loading hints
+    // added during HAST processing. Reapply the policy to emitted HTML.
+    const outputFiles = [...new Bun.Glob("**/*").scanSync({ cwd: outDir, onlyFiles: true })].sort();
+    const sourceDir = Bun.fileURLToPath(new URL("../", import.meta.url));
+    const resolveModule = (id: string) => Bun.resolveSync(id, sourceDir);
+    const requireModule = createRequire(import.meta.url);
+    const coverEncoder = loadCoverEncoder(requireModule, logger);
+    const parserEntry = resolveModule("parse5");
+    const imageSizeEntry = resolveModule("image-size");
+    const nativeEntry = resolveModule("@xingwangzhe/cjk-font-split-native");
+    // Static verification files and other public HTML are served verbatim.
+    const publicPages = new Set(
+        existsSync(publicDir)
+            ? new Bun.Glob("**/*.html").scanSync({ cwd: publicDir, onlyFiles: true, dot: true })
+            : [],
+    );
+    const pageEntries = outputFiles.filter(
+        (entry) => entry.endsWith(".html") && !publicPages.has(entry),
+    );
+    let sharedFonts: Awaited<ReturnType<typeof writeSharedFontSubsetsAsync>> = [];
+    let sharedFontKey = "";
+    if (pageFontData) {
+        const sharedScanStarted = performance.now();
+        const sharedGlyphs = await scanSharedFontGlyphs(
+            pageEntries,
+            outDir,
+            path.join(pageFontData.cacheDir, "shared-glyphs.json"),
+            [
+                path.join(sourceDir, "internal/font-slices.ts"),
+                path.resolve(path.dirname(parserEntry), "../package.json"),
+            ],
+        );
+        logger.info(`shared glyph scan ${(performance.now() - sharedScanStarted).toFixed(1)}ms`);
+        sharedFonts = await writeSharedFontSubsetsAsync(
+            pageFontData.fontBuffer,
+            sharedGlyphs,
+            pageFontData.cacheDir,
+        );
+        sharedFontKey = sharedFontCacheKey(sharedFonts);
+    }
+    const outputCache = await createPageOutputCache(
+        path.join(cacheDir, "stalux-page-output"),
+        [
+            ...[
+                "internal/static-output.ts",
+                "internal/font-slices.ts",
+                "internal/image-dimensions.ts",
+                "internal/html-images.ts",
+                "internal/html-output.ts",
+                "internal/html-styles.ts",
+                "internal/route-hrefs.ts",
+                "internal/offscreen-layout.ts",
+                "internal/post-cover.ts",
+                "internal/page-output-cache.ts",
+                "internal/style-names.generated.ts",
+                "plugins/feature-flags.ts",
+                "../package.json",
+            ].map((entry) => path.join(sourceDir, entry)),
+            path.join(path.dirname(nativeEntry), "package.json"),
+            path.resolve(path.dirname(parserEntry), "../package.json"),
+            path.resolve(path.dirname(imageSizeEntry), "../../package.json"),
+        ],
+        pageFontData?.fontBuffer,
+        // Track referenced files regardless of extension, including SVG/AVIF.
+        outputFiles.map((entry) => path.join(outDir, entry)),
+        JSON.stringify([sharedFontKey, siteOrigin, trailingSlash]),
+    );
+    let cacheHits = 0;
+    let optimizedImagePages = 0;
+    let pageFontPages = 0;
+    let pageFontSubsetCacheHits = 0;
+    const fontWrites = new Map<string, Promise<number>>();
+    function emitFont(filename: string, sourcePath: string): Promise<number> {
+        let write = fontWrites.get(filename);
+        if (!write) {
+            write = Bun.write(path.join(pageFontOutputDir, filename), Bun.file(sourcePath));
+            fontWrites.set(filename, write);
+        }
+        return write;
+    }
+    await Promise.all(
+        sharedFonts.map(({ filename, sourcePath }) => emitFont(filename, sourcePath)),
+    );
+    const linkedCssTextCache = new Map<string, string>();
+    const dimensionsCache = new Map<string, Promise<ImageDimensions | undefined>>();
+    // Multiple taxonomy pages often share the same original cover.
+    const coverConversions = new Map<string, Promise<string | undefined>>();
+    const processPage = async (entry: string) => {
+        const output = path.join(outDir, entry);
+        const before = await Bun.file(output).text();
+        const cached = await outputCache.get(entry, before);
+        if (cached) {
+            if (cached.font && pageFontData) {
+                await emitFont(cached.font.filename, cached.font.sourcePath);
+                pageFontPages++;
+            }
+            if (cached.html !== before) {
+                await Bun.write(output, cached.html);
+                optimizedImagePages++;
+            }
+            cacheHits++;
+            return;
+        }
+        let cachedFont: { filename: string; sourcePath: string } | undefined;
+        const dependencies = new Set<string>();
+        const document = parse(before, { sourceCodeLocationInfo: true });
+        const emitHtml = createHtmlMutationEmitter(before, document, siteOrigin, trailingSlash);
+        promoteCodeStyles(document);
+        containMermaidSvgs(document);
+        // Fresh Astro output has no injected font markup. Restored
+        // HTML can contain it, so only walk when a marker is present.
+        if (/data-stalux-(?:page-font|shared-font-preload)/iu.test(before)) {
+            removePageFontStyles(document);
+        }
+        // 正文里手写的 /posts/x/ 也统一成路由器实际提供的形态
+        normalizeRouteHrefs(document, siteOrigin, trailingSlash);
+        const images = findHtmlImages(before, document);
+        await updateLocalImageDimensions(images, outDir, {
+            cache: dimensionsCache,
+            loadingPolicy: true,
+            dependencies,
+        });
+        // Card covers become content-addressed WebP. The encoded files
+        // are restored into the output at the end of every build, so a
+        // page served from the page-output cache still resolves them.
+        if (coverEncoder) {
+            try {
+                await upgradeCoverImages(images, {
+                    outDir,
+                    cacheDir: coverCacheDir,
+                    sharp: coverEncoder,
+                    conversions: coverConversions,
+                    dependencies,
+                    logger,
+                });
+            } catch (error) {
+                logger.warn(`封面转 WebP 失败：${describeError(error)}`);
+            }
+        }
+        const priorityCover = images
+            .find(
+                ({ attributes }) =>
+                    attributes.has("data-stalux-cover") &&
+                    attributes.get("fetchpriority") === "high",
+            )
+            ?.node.attrs.find(({ name }) => name === "src")?.value;
+        if (pageFontData) {
+            const linkedStylesheetText = await readLinkedStylesheetText(
+                "",
+                output,
+                outDir,
+                linkedCssTextCache,
+                document,
+                dependencies,
+            );
+            const pageFont = await writePageFontSubsetIntoDocumentAsync(
+                document,
+                pageFontData.fontBuffer,
+                pageFontData.cacheDir,
+                "/_astro/fonts/",
+                linkedStylesheetText,
+                sharedFonts,
+                Boolean(priorityCover),
+            );
+            if (pageFont) {
+                pageFontPages++;
+                if (pageFont.cacheHit) pageFontSubsetCacheHits++;
+                cachedFont = {
+                    filename: pageFont.filename,
+                    sourcePath: pageFont.sourcePath,
+                };
+                await emitFont(pageFont.filename, pageFont.sourcePath);
+            }
+        }
+        const after = emitHtml(priorityCover);
+        if (after !== before) {
+            await Bun.write(output, after);
+            optimizedImagePages++;
+        }
+        await outputCache.set(
+            entry,
+            before,
+            {
+                html: after,
+                font: cachedFont,
+            },
+            [...dependencies],
+        );
+    };
+    // Bound I/O concurrency without retaining the entire site's HTML in memory.
+    await forEachBounded(pageEntries, 4, processPage);
+    if (pageFontData) {
+        await clearPageFontSubsets(pageFontOutputDir, new Set(fontWrites.keys()));
+    }
+    logger.info(`applied image loading hints to ${optimizedImagePages} HTML pages`);
+    logger.info(
+        `generated page-specific body font subsets for ${pageFontPages} HTML pages (subset cache ${pageFontSubsetCacheHits}/${pageFontPages})`,
+    );
+    if (sharedFonts.length > 0) {
+        const sharedSummary = sharedFonts
+            .map(
+                ({ group, chars, cacheHit }) =>
+                    `${group} ${chars.length} glyphs${cacheHit ? " (cached)" : ""}`,
+            )
+            .join(", ");
+        logger.info(`generated shared shell font subsets (${sharedSummary})`);
+    }
+    logger.info(
+        `HTML postprocessing ${(performance.now() - started).toFixed(1)}ms; cache ${cacheHits}/${pageEntries.length}`,
+    );
+    // Covers are emitted here rather than only while a page is
+    // post-processed: a cached page skips that pass entirely but its
+    // HTML already points at these files, so they must always exist.
+    const restored = await restoreCoverFiles({ outDir, cacheDir: coverCacheDir });
+    if (restored > 0) logger.debug(`restored ${restored} card covers`);
+}

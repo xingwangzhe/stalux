@@ -1,7 +1,8 @@
 /// <reference path="./env.d.ts" />
-import { forEachBounded } from "./internal/bounded-tasks.ts";
 import { compactStylesPlugin } from "./internal/compact-styles.ts";
 import { modernCssTargets } from "./internal/modern-css.ts";
+import { createSitemapIntegrations } from "./internal/sitemap-integration";
+import { optimizeStaticOutput } from "./internal/static-output";
 import { styleNames } from "./internal/style-names.generated.ts";
 import { swupDebugPlugin } from "./internal/swup-debug-plugin.ts";
 import { walineMarkdownSanitizerPlugin } from "./internal/waline-markdown-sanitizer.ts";
@@ -15,41 +16,19 @@ import { walineMarkdownSanitizerPlugin } from "./internal/waline-markdown-saniti
  * 基于 Astro 7.1.3 Integration API（astro:config:setup / injectRoute / injectScript）
  */
 
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { createRequire } from "node:module";
 import path from "node:path";
-import sitemap from "@astrojs/sitemap";
 import { mermaidHast, mermaidMdast } from "@xingwangzhe/satteri-mermaid";
 import { photoswipe } from "@xingwangzhe/satteri-photoswipe";
 import type { AstroIntegration } from "astro";
 import { fontProviders } from "astro/config";
-import { parse } from "parse5";
-import { parse as parseYaml } from "yaml";
 import type { StaluxOptions } from "./config";
 import { expressiveCode } from "./expressive-code";
 import { staluxComponentsAlias } from "./internal/components-plugin";
-import {
-    clearPageFontSubsets,
-    readLinkedStylesheetText,
-    removePageFontStyles,
-    resolveFontInputs,
-    scanSharedFontGlyphs,
-    sharedFontCacheKey,
-    writePageFontSubsetIntoDocumentAsync,
-    writeSharedFontSubsetsAsync,
-} from "./internal/font-slices";
-import { findHtmlImages } from "./internal/html-images";
-import { createHtmlMutationEmitter } from "./internal/html-output";
-import { promoteCodeStyles } from "./internal/html-styles";
-import { type ImageDimensions, updateLocalImageDimensions } from "./internal/image-dimensions";
+import { resolveFontInputs } from "./internal/font-slices";
 import { createInjectedRoutes } from "./internal/injected-routes";
 import { markdownPropagationPlugin } from "./internal/markdown-propagation";
-import { containMermaidSvgs } from "./internal/offscreen-layout";
-import { createPageOutputCache } from "./internal/page-output-cache";
-import { loadCoverEncoder, restoreCoverFiles, upgradeCoverImages } from "./internal/post-cover";
 import { isPluginProject } from "./internal/project-mode";
 import { syncBackgroundSvgs, syncFontAssets } from "./internal/public-assets";
-import { normalizeRouteHrefs } from "./internal/route-hrefs";
 import { createRuntimeCacheKey } from "./internal/runtime-cache-key";
 import {
     appendUniquePlugin,
@@ -62,7 +41,6 @@ import { imageCaptions } from "./plugins/image-captions";
 import { imageDimensions } from "./plugins/image-dimensions";
 import { temml } from "./plugins/satteri-temml";
 import { describeError } from "./utils/diagnostics";
-import { toRoutePath } from "./utils/public-routes";
 
 // 代码字体通过 Astro Fonts API 注入；正文字体由 native N-API 生成共享壳层与页面子集。
 function buildFontsConfig(codeNormal: string, codeItalic?: string) {
@@ -124,13 +102,11 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
     };
 
     let publicDir = "";
-    // Content-addressed card covers, kept outside the build output so a page that
-    // is served from the page-output cache still finds its file on disk.
-    let coverCacheDir = "";
+    let cacheDir = "";
 
     let trailingSlash = false;
     let siteOrigin: string | undefined;
-    let pageFontData: { fontBuffer: Buffer; outputDir: string; cacheDir: string } | undefined;
+    let bodyFont: Buffer | undefined;
 
     const coreIntegration: AstroIntegration = {
         name: "stalux",
@@ -368,17 +344,12 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
 
                 // 7. 字体：解析本地字体输入；壳层共享子集与页面正文字形在 build:done 阶段生成。
                 try {
-                    const sliced = await resolveFontInputs(process.cwd(), fontsLogger);
+                    const sliced = await resolveFontInputs(
+                        Bun.fileURLToPath(config.root),
+                        fontsLogger,
+                    );
                     if (sliced) {
-                        pageFontData = {
-                            fontBuffer: sliced.fontBuffer,
-                            outputDir: path.join(
-                                Bun.fileURLToPath(config.outDir),
-                                "_astro",
-                                "fonts",
-                            ),
-                            cacheDir: sliced.pageSubsetDir,
-                        };
+                        bodyFont = sliced.fontBuffer;
                         updateConfig({
                             fonts: buildFontsConfig(sliced.codeNormal, sliced.codeItalic),
                         });
@@ -399,15 +370,8 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
                 siteOrigin = config.site ? new URL(config.site).origin : undefined;
                 const srcDir = Bun.fileURLToPath(new URL(".", import.meta.url));
                 publicDir = Bun.fileURLToPath(config.publicDir);
-                coverCacheDir = Bun.fileURLToPath(new URL("stalux-post-covers/", config.cacheDir));
+                cacheDir = Bun.fileURLToPath(config.cacheDir);
                 const assetsLogger = logger.fork("stalux/assets");
-                if (pageFontData) {
-                    pageFontData.outputDir = path.join(
-                        Bun.fileURLToPath(config.outDir),
-                        "_astro",
-                        "fonts",
-                    );
-                }
                 try {
                     await syncFontAssets(srcDir, publicDir);
                     const { copied, skipped } = await syncBackgroundSvgs(srcDir, publicDir);
@@ -421,248 +385,16 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
                 }
             },
 
-            "astro:build:done": async ({ dir, logger: rootLogger }) => {
-                const logger = rootLogger.fork("stalux/build");
-                const started = performance.now();
-                const outDir = pageFontData
-                    ? path.dirname(path.dirname(pageFontData.outputDir))
-                    : Bun.fileURLToPath(new URL(String(dir)));
-
-                // Astro's Markdown image transform drops arbitrary lazy-loading hints
-                // added during HAST processing. Reapply the policy to emitted HTML.
-                const htmlFiles = [
-                    ...new Bun.Glob("**/*").scanSync({ cwd: outDir, onlyFiles: true }),
-                ].sort();
-                const sourceDir = Bun.fileURLToPath(new URL(".", import.meta.url));
-                const moduleDir = Bun.fileURLToPath(new URL(".", import.meta.url));
-                const resolveModule = (id: string) => Bun.resolveSync(id, moduleDir);
-                const requireModule = createRequire(import.meta.url);
-                const coverEncoder = coverCacheDir
-                    ? loadCoverEncoder(requireModule, logger)
-                    : undefined;
-                const parserEntry = resolveModule("parse5");
-                const imageSizeEntry = resolveModule("image-size");
-                const nativeEntry = resolveModule("@xingwangzhe/cjk-font-split-native");
-                const pageEntries: string[] = [];
-                for (const entry of htmlFiles) {
-                    if (!entry.endsWith(".html")) continue;
-                    // Static verification files and other public HTML are served verbatim.
-                    if (await Bun.file(path.join(publicDir, entry)).exists()) continue;
-                    pageEntries.push(entry);
-                }
-                let sharedFonts: Awaited<ReturnType<typeof writeSharedFontSubsetsAsync>> = [];
-                let sharedFontKey = "";
-                if (pageFontData) {
-                    const sharedScanStarted = performance.now();
-                    const sharedGlyphs = await scanSharedFontGlyphs(
-                        pageEntries,
-                        outDir,
-                        path.join(pageFontData.cacheDir, "shared-glyphs.json"),
-                        [
-                            path.join(sourceDir, "internal/font-slices.ts"),
-                            path.resolve(path.dirname(parserEntry), "../package.json"),
-                        ],
-                    );
-                    logger.info(
-                        `shared glyph scan ${(performance.now() - sharedScanStarted).toFixed(1)}ms`,
-                    );
-                    sharedFonts = await writeSharedFontSubsetsAsync(
-                        pageFontData.fontBuffer,
-                        sharedGlyphs,
-                        pageFontData.cacheDir,
-                    );
-                    sharedFontKey = sharedFontCacheKey(sharedFonts);
-                }
-                const outputCache = await createPageOutputCache(
-                    path.resolve("node_modules/.astro/stalux-page-output"),
-                    [
-                        ...[
-                            "index.ts",
-                            "internal/font-slices.ts",
-                            "internal/image-dimensions.ts",
-                            "internal/html-images.ts",
-                            "internal/html-output.ts",
-                            "internal/html-styles.ts",
-                            "internal/route-hrefs.ts",
-                            "internal/offscreen-layout.ts",
-                            "internal/post-cover.ts",
-                            "internal/page-output-cache.ts",
-                            "internal/style-names.generated.ts",
-                            "plugins/feature-flags.ts",
-                            "../package.json",
-                        ].map((entry) => path.join(sourceDir, entry)),
-                        path.join(path.dirname(nativeEntry), "package.json"),
-                        path.resolve(path.dirname(parserEntry), "../package.json"),
-                        path.resolve(path.dirname(imageSizeEntry), "../../package.json"),
-                    ],
-                    pageFontData?.fontBuffer,
-                    // Track referenced files regardless of extension, including SVG/AVIF.
-                    htmlFiles.map((entry) => path.join(outDir, entry)),
-                    JSON.stringify([sharedFontKey, siteOrigin, trailingSlash]),
-                );
-                let cacheHits = 0;
-                let optimizedImagePages = 0;
-                let pageFontPages = 0;
-                let pageFontSubsetCacheHits = 0;
-                const referencedPageFonts = new Set<string>();
-                for (const sharedFont of sharedFonts) {
-                    await Bun.write(
-                        path.join(pageFontData?.outputDir ?? outDir, sharedFont.filename),
-                        Bun.file(sharedFont.sourcePath),
-                    );
-                    referencedPageFonts.add(sharedFont.filename);
-                }
-                const linkedCssTextCache = new Map<string, string>();
-                const dimensionsCache = new Map<string, Promise<ImageDimensions | undefined>>();
-                // Multiple taxonomy pages often share the same original cover.
-                const coverConversions = new Map<string, Promise<string | undefined>>();
-                const processPage = async (entry: string) => {
-                    const output = path.join(outDir, entry);
-                    const before = await Bun.file(output).text();
-                    const cached = await outputCache.get(entry, before);
-                    if (cached) {
-                        if (cached.font && pageFontData) {
-                            if (!referencedPageFonts.has(cached.font.filename)) {
-                                await Bun.write(
-                                    path.join(pageFontData.outputDir, cached.font.filename),
-                                    Bun.file(cached.font.sourcePath),
-                                );
-                            }
-                            referencedPageFonts.add(cached.font.filename);
-                            pageFontPages++;
-                        }
-                        if (cached.html !== before) {
-                            await Bun.write(output, cached.html);
-                            optimizedImagePages++;
-                        }
-                        cacheHits++;
-                        return;
-                    }
-                    let cachedFont: { filename: string; sourcePath: string } | undefined;
-                    const dependencies = new Set<string>();
-                    const document = parse(before, { sourceCodeLocationInfo: true });
-                    const emitHtml = createHtmlMutationEmitter(
-                        before,
-                        document,
-                        siteOrigin,
-                        trailingSlash,
-                    );
-                    promoteCodeStyles(document);
-                    containMermaidSvgs(document);
-                    // Fresh Astro output has no injected font markup. Restored
-                    // HTML can contain it, so only walk when a marker is present.
-                    if (/data-stalux-(?:page-font|shared-font-preload)/iu.test(before)) {
-                        removePageFontStyles(document);
-                    }
-                    // 正文里手写的 /posts/x/ 也统一成路由器实际提供的形态
-                    normalizeRouteHrefs(document, siteOrigin, trailingSlash);
-                    const images = findHtmlImages(before, document);
-                    await updateLocalImageDimensions(images, outDir, {
-                        cache: dimensionsCache,
-                        loadingPolicy: true,
-                        dependencies,
-                    });
-                    // Card covers become content-addressed WebP. The encoded files
-                    // are restored into the output at the end of every build, so a
-                    // page served from the page-output cache still resolves them.
-                    if (coverEncoder) {
-                        try {
-                            await upgradeCoverImages(images, {
-                                outDir,
-                                cacheDir: coverCacheDir,
-                                sharp: coverEncoder,
-                                conversions: coverConversions,
-                                dependencies,
-                                logger,
-                            });
-                        } catch (error) {
-                            logger.warn(`封面转 WebP 失败：${describeError(error)}`);
-                        }
-                    }
-                    const priorityCover = images
-                        .find(
-                            ({ attributes }) =>
-                                attributes.has("data-stalux-cover") &&
-                                attributes.get("fetchpriority") === "high",
-                        )
-                        ?.node.attrs.find(({ name }) => name === "src")?.value;
-                    if (pageFontData) {
-                        const linkedStylesheetText = await readLinkedStylesheetText(
-                            "",
-                            output,
-                            outDir,
-                            linkedCssTextCache,
-                            document,
-                            dependencies,
-                        );
-                        const pageFont = await writePageFontSubsetIntoDocumentAsync(
-                            document,
-                            pageFontData.fontBuffer,
-                            pageFontData.cacheDir,
-                            "/_astro/fonts/",
-                            linkedStylesheetText,
-                            sharedFonts,
-                            Boolean(priorityCover),
-                        );
-                        if (pageFont) {
-                            pageFontPages++;
-                            if (pageFont.cacheHit) pageFontSubsetCacheHits++;
-                            cachedFont = {
-                                filename: pageFont.filename,
-                                sourcePath: pageFont.sourcePath,
-                            };
-                            if (!referencedPageFonts.has(pageFont.filename)) {
-                                await Bun.write(
-                                    path.join(pageFontData.outputDir, pageFont.filename),
-                                    Bun.file(pageFont.sourcePath),
-                                );
-                            }
-                            referencedPageFonts.add(pageFont.filename);
-                        }
-                    }
-                    const after = emitHtml(priorityCover);
-                    if (after !== before) {
-                        await Bun.write(output, after);
-                        optimizedImagePages++;
-                    }
-                    await outputCache.set(
-                        entry,
-                        before,
-                        {
-                            html: after,
-                            font: cachedFont,
-                        },
-                        [...dependencies],
-                    );
-                };
-                // Bound I/O concurrency without retaining the entire site's HTML in memory.
-                await forEachBounded(pageEntries, 4, processPage);
-                if (pageFontData) {
-                    await clearPageFontSubsets(pageFontData.outputDir, referencedPageFonts);
-                }
-                logger.info(`applied image loading hints to ${optimizedImagePages} HTML pages`);
-                logger.info(
-                    `generated page-specific body font subsets for ${pageFontPages} HTML pages (subset cache ${pageFontSubsetCacheHits}/${pageFontPages})`,
-                );
-                if (sharedFonts.length > 0) {
-                    const sharedSummary = sharedFonts
-                        .map(
-                            ({ group, chars, cacheHit }) =>
-                                `${group} ${chars.length} glyphs${cacheHit ? " (cached)" : ""}`,
-                        )
-                        .join(", ");
-                    logger.info(`generated shared shell font subsets (${sharedSummary})`);
-                }
-                logger.info(
-                    `HTML postprocessing ${(performance.now() - started).toFixed(1)}ms; cache ${cacheHits}/${htmlFiles.filter((entry) => entry.endsWith(".html")).length}`,
-                );
-                // Covers are emitted here rather than only while a page is
-                // post-processed: a cached page skips that pass entirely but its
-                // HTML already points at these files, so they must always exist.
-                if (coverCacheDir) {
-                    const restored = await restoreCoverFiles({ outDir, cacheDir: coverCacheDir });
-                    if (restored > 0) logger.debug(`restored ${restored} card covers`);
-                }
+            "astro:build:done": async ({ dir, logger }) => {
+                await optimizeStaticOutput({
+                    outDir: Bun.fileURLToPath(dir),
+                    publicDir,
+                    cacheDir,
+                    siteOrigin,
+                    trailingSlash,
+                    bodyFont,
+                    logger: logger.fork("stalux/build"),
+                });
             },
         },
     };
@@ -672,98 +404,7 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
     const bundled: AstroIntegration[] = [coreIntegration];
 
     if (opt.sitemap !== false) {
-        const userSitemap = opt.sitemap === true ? undefined : opt.sitemap;
-        const contentDir = opt.contentDir ?? "stalux";
-        const promotePath = path.join(process.cwd(), contentDir, "config", "promote.yml");
-        const promoteConfig = existsSync(promotePath)
-            ? (parseYaml(readFileSync(promotePath, "utf8")) as { export_md?: boolean } | undefined)
-            : undefined;
-        const exportMarkdown = promoteConfig?.export_md === true;
-        const sitePath = path.join(process.cwd(), contentDir, "config", "site.yml");
-        const siteConfig = existsSync(sitePath)
-            ? (parseYaml(readFileSync(sitePath, "utf8")) as { url?: string } | undefined)
-            : undefined;
-        const sitemapSite = opt.site ?? siteConfig?.url;
-        const defaultFilter = (page: string) =>
-            exportMarkdown || !new URL(page).pathname.endsWith(".md");
-        const userFilter = userSitemap?.filter;
-        const filter = userFilter
-            ? (page: string) => defaultFilter(page) && userFilter(page)
-            : defaultFilter;
-        const customPages = [...(userSitemap?.customPages ?? [])];
-        if (exportMarkdown) {
-            const postsDir = path.resolve(process.cwd(), contentDir, "posts");
-            if (existsSync(postsDir)) {
-                for (const filename of readdirSync(postsDir)) {
-                    if (!(filename.endsWith(".md") || filename.endsWith(".mdx"))) {
-                        continue;
-                    }
-                    const source = readFileSync(path.join(postsDir, filename), "utf8");
-                    const opening = source.startsWith("---\r\n")
-                        ? 5
-                        : source.startsWith("---\n")
-                          ? 4
-                          : 0;
-                    if (!opening) continue;
-                    const closing = source.indexOf("\n---", opening);
-                    if (closing < 0) continue;
-                    const frontmatterText = source.slice(opening, closing);
-                    const frontmatter = frontmatterText.endsWith("\r")
-                        ? frontmatterText.slice(0, -1)
-                        : frontmatterText;
-                    const postData = parseYaml(frontmatter) as
-                        | { abbrlink?: string | number; draft?: boolean }
-                        | undefined;
-                    if (postData?.draft || postData?.abbrlink == null) continue;
-                    if (!sitemapSite) continue;
-                    const normalizedSite = sitemapSite.endsWith("/")
-                        ? sitemapSite.slice(0, -1)
-                        : sitemapSite;
-                    const url = new URL(
-                        `posts/${encodeURIComponent(String(postData.abbrlink))}.md`,
-                        `${normalizedSite}/`,
-                    );
-                    customPages.push(url.href);
-                }
-            }
-        }
-        bundled.push(
-            sitemap({
-                ...userSitemap,
-                customPages,
-                filter,
-                async serialize(item) {
-                    const next = userSitemap?.serialize ? await userSitemap.serialize(item) : item;
-                    if (!next) return next;
-                    const url = new URL(next.url);
-                    url.pathname = toRoutePath(url.pathname, trailingSlash);
-                    next.url = url.href;
-                    return next;
-                },
-            }),
-            {
-                name: "stalux/sitemap-alias",
-                hooks: {
-                    // Run after @astrojs/sitemap has written its output.
-                    "astro:build:done": async ({ dir, logger }) => {
-                        const base = userSitemap?.filenameBase ?? "sitemap";
-                        const source = new URL(`${base}-0.xml`, dir);
-                        if (!(await Bun.file(source).exists())) return;
-                        const sourceXml = await Bun.file(source).text();
-                        // Keep every URL discoverable when a site uses multiple chunks.
-                        const index = new URL(`${base}-index.xml`, dir);
-                        const indexXml = await Bun.file(index).text();
-                        const hasMultipleSitemaps =
-                            (indexXml.match(/<sitemap>/gu)?.length ?? 0) > 1;
-                        await Bun.write(
-                            new URL("sitemap.xml", dir),
-                            hasMultipleSitemaps ? indexXml : sourceXml,
-                        );
-                        logger.info("Generated sitemap.xml");
-                    },
-                },
-            },
-        );
+        bundled.push(...createSitemapIntegrations(opt, () => trailingSlash));
     }
 
     if (opt.expressiveCode !== false) {
