@@ -87,7 +87,9 @@ const routeKind = getRouteKind(Astro.url.pathname);
                 <p>{llmPromote}</p>
             </section>
         )}
-        <div class="bg-layer" data-stalux-background aria-hidden="true"></div>
+        <div class="bg-layer" data-stalux-background aria-hidden="true">
+            <div data-stalux-background-next></div>
+        </div>
         <main id="swup-main" class="stalux-main" data-stalux-route={routeKind}>
             <slot />
         </main>

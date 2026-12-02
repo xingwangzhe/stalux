@@ -182,21 +182,6 @@ function visit(from = "/archives/", to = "/posts/new/", options = {}) {
     return navigation;
 }
 
-it("keeps the document's chosen background when swapping routes", async () => {
-    const background = { style: { setProperty: vi.fn() } };
-    const query = documentMock.querySelector;
-    documentMock.querySelector = (selector) =>
-        selector === "[data-stalux-background]" ? background : query(selector);
-    install();
-
-    const navigation = visit();
-    await hook("on", "visit:start", navigation);
-    await hook("before", "content:replace", navigation);
-    await hook("replace", "content:replace", navigation, {}, async () => {});
-
-    expect(background.style.setProperty).not.toHaveBeenCalled();
-});
-
 let install: typeof import("../src/scripts/swup-router").installSwupRouter;
 let documentMock: EventTarget & {
     hidden: boolean;

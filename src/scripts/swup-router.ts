@@ -15,6 +15,7 @@ import { installBackToTop } from "./back-to-top";
 import { prepareNavigationFont } from "./navigation-font";
 import "./navigation-client";
 import { navigationScripts, prepareNavigationScripts } from "./navigation-scripts";
+import { installRouteBackground } from "./route-background";
 import { prepareRouteMotion, type RouteMotion } from "./route-motion";
 import { animateRouteOut, playStageExit } from "./route-out";
 import { hydrateShells, markRetainedShells, snapshotShellSlots } from "./shell-hydration";
@@ -88,6 +89,7 @@ export function installSwupRouter(): Swup {
     const historyFocus = new Map<number, string>();
     let authoredStyles = [...document.head.querySelectorAll("style,link[rel=stylesheet]")];
     let activeContext: NavigationContext | undefined;
+    const switchBackground = installRouteBackground();
     let visibleHistoryIndex = Number(window.history.state?.index ?? 1);
     let browserMotion = false;
     // Swup waits for the target document before it starts any animation, so a
@@ -422,6 +424,7 @@ export function installSwupRouter(): Swup {
         authoredStyles = [...document.head.querySelectorAll("style,link[rel=stylesheet]")].filter(
             (el) => incomingStyles.some((other) => el.isEqualNode(other)),
         );
+        if (context.from.pathname !== context.to.pathname) switchBackground?.();
         html.dataset.staluxRoute = visit.to.route ?? getRouteKind(context.to.pathname);
         document.querySelector(MAIN)?.setAttribute("data-stalux-route", html.dataset.staluxRoute);
         visibleHistoryIndex = Number(window.history.state?.index ?? visibleHistoryIndex);
