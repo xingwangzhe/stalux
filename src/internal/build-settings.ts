@@ -1,6 +1,5 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { parse } from "yaml";
 import type { StaluxOptions } from "../config";
 import { promoteSchema, siteSchema } from "../schemas/config";
 
@@ -10,7 +9,7 @@ export function readBuildSettings(options: StaluxOptions, root: string) {
     const directory = path.resolve(root, options.contentDir ?? "stalux", "config");
     function read(name: string) {
         const file = path.join(directory, name);
-        return existsSync(file) ? parse(readFileSync(file, "utf8")) : undefined;
+        return existsSync(file) ? Bun.YAML.parse(readFileSync(file, "utf8")) : undefined;
     }
     const site = read("site.yml");
     const promote = read("promote.yml");

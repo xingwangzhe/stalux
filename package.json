@@ -1,6 +1,6 @@
 {
     "name": "@xingwangzhe/stalux",
-    "version": "1.80.0",
+    "version": "1.80.1",
     "description": "Astro blog theme with CJK search and font subsetting. Use from source or as an Astro integration.",
     "keywords": [
         "astro",
@@ -149,8 +149,7 @@
         "simple-icons": "^16.39.0",
         "swup": "^4.10.0",
         "temml": "^0.14.0",
-        "webmcp-types": "^0.2.1",
-        "yaml": "^2.9.1"
+        "webmcp-types": "^0.2.1"
     },
     "devDependencies": {
         "@astrojs/ts-content-mapper": "0.2.0",
@@ -174,7 +173,9 @@
     "peerDependencies": {
         "astro": "^7.4.14"
     },
-    "overrides": { "@swup/plugin": "4.0.0" },
+    "overrides": {
+        "@swup/plugin": "4.0.0"
+    },
     "patchedDependencies": {
         "astro-seo-kit@0.1.4": "patches/astro-seo-kit@0.1.4.patch",
         "@xingwangzhe/tags-cloud@1.2.10": "patches/@xingwangzhe%2Ftags-cloud@1.2.10.patch"

@@ -1,5 +1,3 @@
-import { Document } from "yaml";
-
 interface MarkdownPostData {
     title: string;
     tags?: string[] | undefined;
@@ -14,9 +12,9 @@ interface MarkdownPostData {
     "og:image"?: string | undefined;
 }
 
-/** Serialize the collection's parsed metadata as YAML AST; preserve the original Markdown body. */
+/** Serialize the collection's parsed metadata as block-style YAML; preserve the original Markdown body. */
 export function reconstructMarkdown(data: MarkdownPostData, body = ""): string {
-    const frontmatter = new Document({
+    const frontmatter = {
         title: data.title,
         ...(data.tags?.length ? { tags: data.tags } : {}),
         ...(data.categories?.length ? { categories: data.categories } : {}),
@@ -28,6 +26,6 @@ export function reconstructMarkdown(data: MarkdownPostData, body = ""): string {
         ...(data.cc && data.cc !== "CC-BY-NC-SA-4.0" ? { cc: data.cc } : {}),
         ...(data.cover ? { cover: data.cover } : {}),
         ...(data["og:image"] ? { "og:image": data["og:image"] } : {}),
-    });
-    return `---\n${frontmatter.toString({ lineWidth: 0 })}---\n${body}${body.endsWith("\n") ? "" : "\n"}`;
+    };
+    return `---\n${Bun.YAML.stringify(frontmatter, null, 2)}\n---\n${body}${body.endsWith("\n") ? "" : "\n"}`;
 }

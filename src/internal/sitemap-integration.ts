@@ -2,7 +2,6 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import sitemap from "@astrojs/sitemap";
 import type { AstroIntegration } from "astro";
-import { parse as parseYaml } from "yaml";
 import type { StaluxOptions } from "../config";
 import { toRoutePath } from "../utils/public-routes";
 import { readBuildSettings } from "./build-settings";
@@ -43,7 +42,7 @@ export function createSitemapIntegrations(
                 const frontmatter = frontmatterText.endsWith("\r")
                     ? frontmatterText.slice(0, -1)
                     : frontmatterText;
-                const postData = parseYaml(frontmatter) as
+                const postData = Bun.YAML.parse(frontmatter) as
                     | { abbrlink?: string | number; draft?: boolean }
                     | undefined;
                 if (postData?.draft || postData?.abbrlink == null) continue;
