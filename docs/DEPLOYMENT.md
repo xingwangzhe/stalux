@@ -25,7 +25,7 @@ bun run preview   # 本地预览生产产物
 | --- | --- |
 | Node.js | `>= 26` |
 | Astro | `^7.4.4` |
-| Bun | 推荐 1.4.4（仓库 `edgeone.json` 固定该版本） |
+| Bun | 推荐 1.4.5（仓库 `edgeone.json` 固定该版本） |
 | 输出目录 | `dist/` |
 
 ## EdgeOne Pages
@@ -34,8 +34,8 @@ bun run preview   # 本地预览生产产物
 
 ```json title="edgeone.json"
 {
-    "installCommand": "bunx --bun bun@1.4.4 install --frozen-lockfile",
-    "buildCommand": "bunx --bun bun@1.4.4 run build"
+    "installCommand": "bunx --bun bun@1.4.5 install --frozen-lockfile",
+    "buildCommand": "bunx --bun bun@1.4.5 run build"
 }
 ```
 

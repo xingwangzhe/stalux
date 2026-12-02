@@ -13,7 +13,7 @@ Stalux 同时提供两种使用方式，功能一致：
 | --- | --- |
 | Node.js | `>= 26`（见 `package.json` 的 `engines`） |
 | Astro | `^7.4.4`（主题声明为 peerDependency，插件模式会自动安装） |
-| 包管理器 | 推荐 Bun；仓库和 EdgeOne 构建使用 Bun 1.4.4 |
+| 包管理器 | 推荐 Bun；仓库和 EdgeOne 构建使用 Bun 1.4.5 |
 | 站点输出 | `output: "static"`，不需要 SSR 适配器 |
 
 ## 插件模式（推荐）

@@ -20,3 +20,15 @@ index fc5edaa92fabdcc8e9ce58a416743d7eed328cd1..16957bd0653cee2e69f2879fc92b69c5
 +  const extension = withoutQuery?.split('.').pop()?.toLowerCase();
    return extension ? MIME_BY_EXTENSION[extension] : undefined;
  };
+diff --git a/src/utils/validate.ts b/src/utils/validate.ts
+--- a/src/utils/validate.ts
++++ b/src/utils/validate.ts
+@@ -75,7 +75,7 @@
+     // Facebook, X and LinkedIn do not render SVG card images at all.
+     const url = mediaUrl(image);
+     const type = typeof image === 'string' ? undefined : image?.type;
+-    if (isPresent(url) && (type === 'image/svg+xml' || /\.svg$/i.test(url.split(/[?#]/, 1)[0]))) {
++    if (isPresent(url) && (type === 'image/svg+xml' || /\.svg$/i.test(url.split(/[?#]/, 1)[0] ?? ''))) {
+       warnings.push(`og:image "${url}" is an SVG — social platforms will not render it; use PNG, JPEG or WebP`);
+     }
+   }
