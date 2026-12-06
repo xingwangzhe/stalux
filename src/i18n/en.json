@@ -13,6 +13,8 @@
         "noResults": "No results found",
         "noResultsFor": "for",
         "start": "Type keywords to search posts",
+        "loading": "Loading full-text search…",
+        "retry": "Retry",
         "error": "Search failed. Please try again.",
         "typePost": "Post",
         "typeAbout": "About",

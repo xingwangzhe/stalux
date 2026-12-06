@@ -60,6 +60,7 @@ const navs = navsConfig?.items ?? [];
                         class="stalux-nav-link"
                         data-ref="stalux-search-btn"
                         aria-label={t("search.title")}
+                        aria-haspopup="dialog"
                     >
                         {SearchIcon && <SearchIcon size={20} stroke-width={2} class="nav-icon" />}
                         <span class="stalux-nav-text">{t("nav.search")}</span>

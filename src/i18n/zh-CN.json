@@ -13,6 +13,8 @@
         "noResults": "未找到相关结果",
         "noResultsFor": "关键词",
         "start": "输入关键词搜索文章",
+        "loading": "正在加载全文搜索…",
+        "retry": "重试",
         "error": "搜索失败，请重试",
         "typePost": "文章",
         "typeAbout": "关于",

@@ -28,6 +28,9 @@ export function createSearchIndex(cjk: boolean, plugins: OramaPlugin[] = [plugin
             tags: "string[]",
             embedding: "vector[512]",
         } as const,
+        // We filter and rank matches after retrieval; none of our queries requests sortBy.
+        // Orama's optional sort tables otherwise serialize duplicate text for each field.
+        sort: { enabled: false },
         plugins,
         components: {
             tokenizer: {
@@ -124,11 +127,15 @@ export function selectSearchHits<
     },
 >(hits: T[], terms: string[]) {
     return hits
-        .filter(({ document }) =>
-            terms.every((word) =>
-                searchableFields.some((field) => normalizeSearch(document[field]).includes(word)),
-            ),
-        )
+        .filter(({ document }) => {
+            const normalized: string[] = [];
+            return terms.every((word) =>
+                searchableFields.some((field, i) => {
+                    normalized[i] ??= normalizeSearch(document[field]);
+                    return normalized[i].includes(word);
+                }),
+            );
+        })
         .sort((a, b) => b.document.published - a.document.published || b.score - a.score);
 }
 

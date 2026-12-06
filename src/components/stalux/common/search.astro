@@ -24,3 +24,55 @@ const dictionary = {
     <Clock data-search-clock aria-hidden="true" size="1em" style="flex:none" />
     <X data-search-close-icon aria-hidden="true" size="20" />
 </template>
+
+<dialog data-stalux-search-loading aria-label={t("search.title")}>
+    <form method="dialog">
+        <button type="submit" data-search-dismiss aria-label={t("search.close")} autofocus>
+            <X aria-hidden="true" size="20" />
+        </button>
+    </form>
+    <p
+        role="status"
+        data-search-status
+        data-loading={t("search.loading")}
+        data-error={t("search.error")}
+    ></p>
+    <button type="button" data-search-retry hidden>{t("search.retry")}</button>
+</dialog>
+
+<style>
+dialog[data-stalux-search-loading] {
+    box-sizing: border-box;
+    inset-block-start: max(1rem, env(safe-area-inset-top));
+    margin: min(12vh, 6rem) auto auto;
+    inline-size: min(35rem, calc(100% - 2rem));
+    border: 1px solid var(--stalux-label-border);
+    border-radius: 0.75rem;
+    background: var(--stalux-prose-surface, #18181b);
+    color: var(--white-90p, #fafafa);
+    padding: 1rem;
+}
+dialog[data-stalux-search-loading]::backdrop {
+    background: rgb(0 0 0 / 0.6);
+}
+[data-stalux-search-loading] form {
+    float: inline-end;
+}
+[data-search-status] {
+    margin-block: 0.65rem;
+}
+[data-stalux-search-loading] button {
+    min-inline-size: 44px;
+    min-block-size: 44px;
+    display: inline-grid;
+    place-items: center;
+    color: inherit;
+    border: 1px solid var(--stalux-label-border);
+    border-radius: 0.5rem;
+    padding-inline: 0.65rem;
+    cursor: pointer;
+}
+[data-stalux-search-loading] button[hidden] {
+    display: none;
+}
+</style>

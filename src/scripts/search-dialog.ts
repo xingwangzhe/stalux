@@ -44,6 +44,31 @@ function enableModalClose(root: ShadowRoot, template: HTMLTemplateElement) {
     const style = document.createElement("style");
     style.textContent = `
         orama-modal button.modal-close > svg { display: none }
+        @media (width > 1024px) {
+            orama-modal .search-form { padding-inline-end: 3.5rem }
+            orama-modal dialog.modal.open .modal-inner > button.modal-close {
+                position: absolute;
+                inset-block-start: .5rem;
+                inset-inline-end: .5rem;
+                z-index: 1;
+                display: grid;
+                place-items: center;
+                clip: auto;
+                clip-path: none;
+                inline-size: 44px;
+                block-size: 44px;
+                padding: 0;
+                color: var(--text-color-primary);
+                border-radius: .5rem;
+                cursor: pointer;
+            }
+            orama-modal button.modal-close > svg { display: block }
+            orama-modal button.modal-close > span { display: none }
+            orama-modal button.modal-close:focus-visible {
+                outline: 2px solid var(--border-color-accent);
+                outline-offset: 2px;
+            }
+        }
         @media (width <= 1024px) {
             orama-modal .search-form {
                 padding-inline-end: calc(3.25rem + env(safe-area-inset-right));

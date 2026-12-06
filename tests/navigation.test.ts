@@ -24,7 +24,12 @@ beforeEach(async () => {
                 <dialog id="stalux-mobile-navigation"><div data-ref="stalux-mobile-nav-panel"></div></dialog>
             </nav>
         </header>
-        <template data-stalux-search></template>`;
+        <template data-stalux-search></template>
+        <dialog data-stalux-search-loading>
+            <p data-search-status data-loading="Loading" data-error="Search failed"></p>
+            <button data-search-dismiss></button>
+            <button data-search-retry hidden></button>
+        </dialog>`;
     vi.stubGlobal(
         "ResizeObserver",
         class {
@@ -74,4 +79,29 @@ it("updates the sticky offset when the header height changes", () => {
         {} as ResizeObserver,
     );
     expect(document.documentElement.style.getPropertyValue("--stalux-nav-offset")).toBe("78px");
+});
+
+it("responds immediately to a cold search and cancels it on navigation", async () => {
+    const button = document.querySelector<HTMLButtonElement>("[data-ref='stalux-search-btn']")!;
+    const loading = document.querySelector<HTMLDialogElement>("[data-stalux-search-loading]")!;
+    button.click();
+    expect(loading.open).toBe(true);
+    expect(loading.textContent).toContain("Loading");
+    document.dispatchEvent(new Event("astro:after-swap"));
+    expect(loading.open).toBe(false);
+    await vi.dynamicImportSettled();
+    expect(search.openSearchDialog).not.toHaveBeenCalled();
+});
+
+it("shows a retry when the index fails, without rendering an empty search", async () => {
+    search.openSearchDialog.mockRejectedValueOnce(new Error("offline"));
+    const button = document.querySelector<HTMLButtonElement>("[data-ref='stalux-search-btn']")!;
+    const loading = document.querySelector<HTMLDialogElement>("[data-stalux-search-loading]")!;
+    const retry = loading.querySelector<HTMLButtonElement>("[data-search-retry]")!;
+    button.click();
+    await vi.waitFor(() => expect(retry.hidden).toBe(false));
+    expect(loading.textContent).toContain("Search failed");
+    retry.click();
+    await vi.waitFor(() => expect(loading.open).toBe(false));
+    expect(search.openSearchDialog).toHaveBeenCalledTimes(2);
 });

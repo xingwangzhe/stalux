@@ -56,5 +56,7 @@ export async function createOramaIndex(documents: SearchDocument[], cjk: boolean
     }
     const serialized = await persist(database, "json");
     if (typeof serialized !== "string") throw new Error("Orama did not serialize a JSON index");
-    return Bun.gzipSync(`{"cjk":${cjk},"data":${serialized},"count":${documents.length}}`);
+    return Bun.gzipSync(`{"cjk":${cjk},"data":${serialized},"count":${documents.length}}`, {
+        level: 9,
+    });
 }
