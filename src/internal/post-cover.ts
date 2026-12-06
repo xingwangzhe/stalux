@@ -108,6 +108,40 @@ export async function upgradeCoverImages(
     return converted;
 }
 
+/** Supply a smaller first prose WebP without changing the gallery's full-size URL. */
+export async function upgradeProseLeadWebp(
+    images: readonly HtmlImage[],
+    context: CoverContext,
+): Promise<void> {
+    const image = images.find(({ body }) => body !== undefined);
+    if (!image) return;
+    const { attrs, parentNode } = image.node;
+    if (parentNode && "tagName" in parentNode && parentNode.tagName === "picture") return;
+    if (attrs.some(({ name }) => name === "srcset" || name === "sizes")) return;
+    const src = image.attributes.get("src");
+    const width = Number(attrs.find(({ name }) => name === "width")?.value);
+    if (
+        !(src && /^\/(?![/\\])[^,\s]+\.webp$/iu.test(src) && Number.isInteger(width)) ||
+        width <= WEBP_CARD_WIDTH
+    )
+        return;
+    const root = path.resolve(context.outDir);
+    const source = path.resolve(root, `.${decodeURIComponent(src)}`);
+    if (!source.startsWith(`${root}${path.sep}`)) return;
+    context.dependencies?.add(source);
+    let conversion = context.conversions?.get(source);
+    if (!conversion) {
+        conversion = encodeCover(source, src, path.join(context.cacheDir, RECIPE), context);
+        context.conversions?.set(source, conversion);
+    }
+    const variant = await conversion;
+    if (!variant) return;
+    attrs.push(
+        { name: "srcset", value: `/${COVER_DIR}/${variant} ${WEBP_CARD_WIDTH}w, ${src} ${width}w` },
+        { name: "sizes", value: "(max-width: 768px) calc(100vw - 4rem), 100vw" },
+    );
+}
+
 async function encodeCover(
     source: string,
     pathname: string,

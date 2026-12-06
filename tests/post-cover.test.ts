@@ -3,7 +3,12 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HtmlImage } from "../src/internal/html-images";
-import { COVER_DIR, restoreCoverFiles, upgradeCoverImages } from "../src/internal/post-cover";
+import {
+    COVER_DIR,
+    restoreCoverFiles,
+    upgradeCoverImages,
+    upgradeProseLeadWebp,
+} from "../src/internal/post-cover";
 
 function image(src: string, marked = true): HtmlImage {
     const attributes = new Map<string, string>([["src", src]]);
@@ -173,4 +178,33 @@ describe("card cover output", () => {
         // Nothing to restore is not an error.
         expect(await restoreCoverFiles({ outDir, cacheDir: path.join(root, "absent") })).toBe(0);
     });
+});
+
+it("offers a smaller prose WebP without replacing the original or inflating later images", async () => {
+    writeFileSync(path.join(outDir, "images", "lead.webp"), Buffer.alloc(64 * 1024));
+    const first = image("/images/lead.webp", false);
+    first.body = 1;
+    first.node.attrs.push({ name: "width", value: "1320" });
+    const second = image("/images/lead.webp", false);
+    second.body = 1;
+    second.node.attrs.push({ name: "width", value: "1320" });
+    const sharp = encoder();
+    const context = {
+        outDir,
+        cacheDir,
+        sharp: (() => ({
+            ...sharp.factory(),
+            metadata: async () => ({ width: 1320, pages: 1 }),
+        })) as never,
+        dependencies: new Set<string>(),
+    };
+    await upgradeProseLeadWebp([first, second], context);
+    const attrs = Object.fromEntries(first.node.attrs.map(({ name, value }) => [name, value]));
+    expect(attrs.src).toBe("/images/lead.webp");
+    expect(attrs.srcset).toMatch(
+        /^\/stalux-covers\/[a-f\d]+\.webp 768w, \/images\/lead\.webp 1320w$/u,
+    );
+    expect(attrs.sizes).toContain("768px");
+    expect(second.node.attrs.some(({ name }) => name === "srcset")).toBe(false);
+    expect(context.dependencies).toContain(path.join(outDir, "images/lead.webp"));
 });

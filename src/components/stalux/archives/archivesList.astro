@@ -1,6 +1,6 @@
 ---
 import { toRoutePath } from "@utils/public-routes";
-import "../../../styles/generated-archives.css";
+import "../../../styles/archives.css";
 import { type CollectionEntry, getCollection } from "astro:content";
 
 import { getSiteData } from "@utils/config-utils";
@@ -69,7 +69,11 @@ const archiveYears = [...archivesByYearMonth.entries()]
                         </p>
                     </header>
                     {archiveYear.months.map(({ month, posts: monthPosts }) => (
-                        <section class="stalux-archive-month-section" data-archive-month>
+                        <section
+                            class="stalux-archive-month-section"
+                            data-archive-month
+                            style={`--stalux-archive-rows:${monthPosts.length}`}
+                        >
                             <h3 class="stalux-archive-month-title">
                                 {t("archives.month", { n: month })}
                             </h3>

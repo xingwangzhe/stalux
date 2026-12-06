@@ -1,5 +1,5 @@
 ---
-import "../../../styles/generated-words.css";
+import "../../../styles/words.css";
 import type { CollectionEntry } from "astro:content";
 import WordCard from "@components/stalux/words/wordCard.astro";
 
@@ -24,7 +24,7 @@ const sorted = entries
     data-stalux-reveal
 >
     {sorted.map(({ entry }) => (
-        <li class="stalux-word-list-item" data-stalux-reveal-item>
+        <li class="stalux-word-list-item" data-stalux-reveal-item data-stalux-word-row>
             <WordCard entry={entry} timezone={timezone} />
         </li>
     ))}

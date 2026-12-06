@@ -20,7 +20,12 @@ import { promoteCodeStyles } from "./html-styles";
 import { type ImageDimensions, updateLocalImageDimensions } from "./image-dimensions";
 import { containMermaidSvgs } from "./offscreen-layout";
 import { createPageOutputCache } from "./page-output-cache";
-import { loadCoverEncoder, restoreCoverFiles, upgradeCoverImages } from "./post-cover";
+import {
+    loadCoverEncoder,
+    restoreCoverFiles,
+    upgradeCoverImages,
+    upgradeProseLeadWebp,
+} from "./post-cover";
 import { normalizeRouteHrefs } from "./route-hrefs";
 
 interface StaticOutputOptions {
@@ -176,14 +181,16 @@ export async function optimizeStaticOutput({
         // page served from the page-output cache still resolves them.
         if (coverEncoder) {
             try {
-                await upgradeCoverImages(images, {
+                const coverContext = {
                     outDir,
                     cacheDir: coverCacheDir,
                     sharp: coverEncoder,
                     conversions: coverConversions,
                     dependencies,
                     logger,
-                });
+                };
+                await upgradeCoverImages(images, coverContext);
+                await upgradeProseLeadWebp(images, coverContext);
             } catch (error) {
                 logger.warn(`封面转 WebP 失败：${describeError(error)}`);
             }

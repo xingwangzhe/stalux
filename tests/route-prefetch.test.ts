@@ -1,11 +1,11 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("../src/scripts/page-runtime", () => ({ registerPageLifecycle: vi.fn() }));
 vi.mock("../src/scripts/logger", () => ({
     createClientLogger: () => ({ debug: vi.fn(), warn: vi.fn() }),
 }));
 
-import { collectMainRouteUrls } from "../src/scripts/route-prefetch";
+import { collectMainRouteUrls, mountRoutePrefetch } from "../src/scripts/route-prefetch";
 
 function documentWith(hrefs: string[]) {
     return {
@@ -51,4 +51,35 @@ describe("main route prefetch URLs", () => {
         );
         expect(urls).toEqual(["/words/"]);
     });
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+it("does not prefetch on a touch-only homepage until the menu is opened", async () => {
+    const menu = new EventTarget();
+    const preload = vi.fn(async () => undefined);
+    const idle = vi.fn((callback: () => void) => {
+        callback();
+        return 1;
+    });
+    vi.stubGlobal("window", {
+        location: { href: "https://example.org/" },
+        matchMedia: (query: string) => ({ matches: query.includes("pointer: coarse") }),
+        requestIdleCallback: idle,
+        cancelIdleCallback: vi.fn(),
+        swup: { preload },
+    });
+    vi.stubGlobal("document", {
+        ...documentWith(["https://example.org/archives/", "https://example.org/tags/"]),
+        documentElement: { dataset: { staluxRoute: "home" } },
+        querySelector: () => menu,
+        readyState: "complete",
+    });
+    const dispose = mountRoutePrefetch();
+    expect(idle).not.toHaveBeenCalled();
+    expect(preload).not.toHaveBeenCalled();
+    menu.dispatchEvent(new Event("click"));
+    await vi.waitFor(() => expect(preload).toHaveBeenCalledOnce());
+    expect(preload).toHaveBeenCalledWith("/archives/", { priority: false });
+    dispose?.();
 });

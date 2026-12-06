@@ -49,6 +49,8 @@ export function mountRoutePrefetch(): (() => void) | undefined {
     const reducedData = window.matchMedia?.("(prefers-reduced-data: reduce)");
     if (reducedData?.matches) return;
 
+    const touchOnly = window.matchMedia?.("(hover: none) and (pointer: coarse)")?.matches;
+    const menu = touchOnly ? document.querySelector('[data-ref="stalux-nav-toggle"]') : null;
     let cancelled = false;
     let scheduled = false;
     let delayTimer: ReturnType<typeof setTimeout> | undefined;
@@ -62,7 +64,7 @@ export function mountRoutePrefetch(): (() => void) | undefined {
             logger.debug("swup preload API unavailable; skipping route prefetch");
             return;
         }
-        const urls = collectMainRouteUrls().slice(0, MAX_PREFETCH_ROUTES);
+        const urls = collectMainRouteUrls().slice(0, touchOnly ? 1 : MAX_PREFETCH_ROUTES);
         if (!urls.length) return;
         logger.debug(`prefetching ${urls.length} main routes`);
         // One document at a time: keep the prefetch invisible to the current
@@ -97,7 +99,11 @@ export function mountRoutePrefetch(): (() => void) | undefined {
         delayTimer = setTimeout(requestIdle, AFTER_LOAD_DELAY_MS);
     };
 
-    if (document.readyState === "complete") {
+    if (touchOnly) {
+        // Reading the homepage on a phone is not a signal to download three other pages.
+        // Opening the menu is intent; warm its first destination without delaying the menu.
+        menu?.addEventListener("click", requestIdle, { once: true });
+    } else if (document.readyState === "complete") {
         schedule();
     } else {
         const onLoad = () => {
@@ -114,6 +120,7 @@ export function mountRoutePrefetch(): (() => void) | undefined {
 
     return () => {
         cancelled = true;
+        menu?.removeEventListener("click", requestIdle);
         if (delayTimer !== undefined) clearTimeout(delayTimer);
         if (ceilingTimer !== undefined) clearTimeout(ceilingTimer);
         if (idleId === undefined) return;
