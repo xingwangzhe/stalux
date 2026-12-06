@@ -1,9 +1,1 @@
 @import "./generated-words.css";
-
-@media screen {
-    [data-stalux-word-row] {
-        content-visibility: auto;
-        contain-intrinsic-block-size: auto 12rem;
-        overflow-clip-margin: 1.5rem;
-    }
-}

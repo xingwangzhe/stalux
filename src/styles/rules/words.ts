@@ -106,4 +106,14 @@ export const wordsStyles: StyleSpec[] = [
     ],
     [".stalux-word-body code", "", { "overflow-wrap": "anywhere" }],
     [".stalux-word-source-link:hover", "", { color: "var(--accent-90p)" }],
+    [
+        "[data-stalux-word-row]",
+        "",
+        {
+            "content-visibility": "auto",
+            "contain-intrinsic-block-size": "auto 12rem",
+            "overflow-clip-margin": "1.5rem",
+        },
+        "@media screen",
+    ],
 ];

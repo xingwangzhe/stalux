@@ -157,4 +157,24 @@ export const archivesStyles: StyleSpec[] = [
         "@media (max-width: 480px)",
     ],
     [".stalux-archive-month-title", "text-[1.1rem]", {}, "@media (max-width: 480px)"],
+    [
+        "[data-archive-month]",
+        "",
+        {
+            "content-visibility": "auto",
+            "contain-intrinsic-block-size":
+                "auto calc(2.5rem + 3.1rem * var(--stalux-archive-rows, 1))",
+            "overflow-clip-margin": "1.5rem",
+        },
+        "@media screen",
+    ],
+    [
+        "[data-archive-month]",
+        "",
+        {
+            "contain-intrinsic-block-size":
+                "auto calc(2.5rem + 5rem * var(--stalux-archive-rows, 1))",
+        },
+        "@media screen and (max-width: 600px)",
+    ],
 ];
