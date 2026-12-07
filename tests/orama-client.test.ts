@@ -42,12 +42,11 @@ it("shares one packaged corpus across modal and WebMCP callers and retries stale
     ]);
 });
 
-it("selects exactly one asset based on device and connection hints", () => {
-    expect(chooseOramaMode(true, { effectiveType: "4g" })).toBe("corpus");
+it("selects exactly one asset based on device and explicit data-saving", () => {
+    expect(chooseOramaMode(true, { saveData: false })).toBe("corpus");
     expect(chooseOramaMode(false, { saveData: true })).toBe("corpus");
-    expect(chooseOramaMode(false, { effectiveType: "3g" })).toBe("corpus");
     expect(chooseOramaMode(false)).toBe("snapshot");
-    expect(chooseOramaMode(false, { effectiveType: "4g" })).toBe("snapshot");
+    expect(chooseOramaMode(false, { saveData: false })).toBe("snapshot");
 });
 
 it("loads the prebuilt artifact for the fast path and preserves the same hits", async () => {
@@ -67,7 +66,7 @@ it("loads the prebuilt artifact for the fast path and preserves the same hits", 
         async (_url: string) => new Response(createOramaSnapshot(documents, true)),
     );
     vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
-    vi.stubGlobal("navigator", { connection: { effectiveType: "4g", downlink: 12 } });
+    vi.stubGlobal("navigator", { connection: { saveData: false } });
     const desktop = createOramaSearch("/", fetcher, () => "zh-cn");
     const [hit] = await desktop.search('"全文搜索"');
     expect(hit?.document).toMatchObject(documents[0]!);

@@ -57,12 +57,10 @@ type Engine = Pick<ReturnType<typeof import("./orama-engine").createOramaEngine>
 
 export function chooseOramaMode(
     coarsePointer: boolean,
-    connection?: { saveData?: boolean; effectiveType?: string },
+    connection?: { saveData?: boolean },
 ): OramaLoadMode {
-    if (coarsePointer || connection?.saveData) return "corpus";
-    if (["slow-2g", "2g", "3g"].includes(connection?.effectiveType ?? "")) return "corpus";
-    // Chromium may report an estimated downlink below 2 Mbps on localhost.
-    return "snapshot";
+    // Estimated network speed can change after unrelated resource loads, even on localhost.
+    return coarsePointer || connection?.saveData ? "corpus" : "snapshot";
 }
 
 function browserLoadMode(): OramaLoadMode {

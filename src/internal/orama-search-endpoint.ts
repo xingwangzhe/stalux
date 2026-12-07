@@ -107,10 +107,14 @@ async function getDocuments() {
 
 // Share corpus extraction if the prerender worker serves both artifacts, but never cache dev content.
 let prerenderDocuments: ReturnType<typeof getDocuments> | undefined;
+function getRouteDocuments() {
+    if (import.meta.env.DEV) return getDocuments();
+    prerenderDocuments ??= getDocuments();
+    return prerenderDocuments;
+}
+
 export const GET: APIRoute = async ({ params }) => {
-    const documents = await (import.meta.env.DEV
-        ? getDocuments()
-        : (prerenderDocuments ??= getDocuments()));
+    const documents = await getRouteDocuments();
     const artifact = params.artifact === oramaSnapshotName ? createOramaSnapshot : createOramaIndex;
     return new Response(artifact(documents, __STALUX_SEARCH_CJK__), {
         headers: {

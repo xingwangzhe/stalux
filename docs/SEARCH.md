@@ -1,6 +1,6 @@
 # 搜索
 
-Stalux 生成两个等价的静态搜索资源：`/orama/documents-v1.bin` 存放压缩语料，面向触屏或慢网；`/orama/index.bin` 存放预构建索引，在快速桌面连接上避免重新建索引。每次只下载其中一个，Worker 执行加载和检索，搜索弹窗与 WebMCP 复用同一个实例。
+Stalux 生成两个等价的静态搜索资源：`/orama/documents-v1.bin` 存放压缩语料，用于触屏或浏览器开启省流量模式时；`/orama/index.bin` 存放预构建索引，在快速桌面连接上避免重新建索引。每次只下载其中一个，Worker 执行加载和检索，搜索弹窗与 WebMCP 复用同一个实例。
 
 ## 配置与升级
 
