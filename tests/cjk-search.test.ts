@@ -47,6 +47,27 @@ it("indexes rendered collection content as plain text", () => {
     expect(searchablePostBody(undefined, "好**家伙** `Astro`")).toBe("好家伙 Astro");
 });
 
+it("preserves nested block boundaries, malformed HTML recovery and inline adjacency", () => {
+    const html =
+        "前<section>首<article><div>中<span>文</span><br>第&nbsp;二</div>尾</article>后</section>" +
+        "甲<nav>不收录</nav><span data-orama-ignore><div>也不收录</div></span><!--注释-->乙" +
+        "<p>未闭合<p><strong>仍</strong>相邻";
+    expect(searchablePostBody(html, "不使用回退内容")).toBe(
+        "前 首 中文 第 二 尾 后 甲乙 未闭合 仍相邻",
+    );
+    expect(searchablePostBody("", "不使用回退内容")).toBe("");
+});
+
+it("indexes deeply nested blocks without recursive subtree concatenation", () => {
+    const depth = 5000;
+    expect(
+        searchablePostBody(
+            "<div>".repeat(depth) + "深<strong>层</strong>" + "</div>".repeat(depth),
+            undefined,
+        ),
+    ).toBe("深层");
+});
+
 it("writes a reproducible search index with stable document IDs", async () => {
     const url = "/posts/example/";
     const documents = [

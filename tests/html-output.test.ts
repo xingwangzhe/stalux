@@ -22,9 +22,27 @@ describe("AST mutation output", () => {
             '<html><head><meta charset="utf-8"><style>body{}</style></head><body></body></html>';
         const document = parse(source, { sourceCodeLocationInfo: true });
         const emit = createHtmlMutationEmitter(source, document);
-        expect(emit("/cover.webp?a=1&b=2")).toContain(
+        expect(emit({ src: "/cover.webp?a=1&b=2" })).toContain(
             '<meta charset="utf-8"><link rel="preload" as="image" fetchpriority="high" href="/cover.webp?a=1&amp;b=2"><style>',
         );
+    });
+
+    it("preloads only the selected responsive candidate, without a competing fallback", () => {
+        const source =
+            '<head><meta charset="utf-8"><meta name="viewport" content="width=device-width"></head><body></body>';
+        const emit = createHtmlMutationEmitter(
+            source,
+            parse(source, { sourceCodeLocationInfo: true }),
+        );
+        const output = emit({
+            src: "/original.webp",
+            srcset: "/small.webp 768w, /original.webp 1440w",
+            sizes: "calc(100vw - 2rem)",
+        });
+        expect(output).toContain(
+            '<meta name="viewport" content="width=device-width"><link rel="preload" as="image" fetchpriority="high" imagesrcset="/small.webp 768w, /original.webp 1440w" imagesizes="calc(100vw - 2rem)">',
+        );
+        expect(output).not.toContain('href="/original.webp"');
     });
 
     it("preserves untouched source and emits changed attributes/styles once", () => {
@@ -78,4 +96,18 @@ describe("AST mutation output", () => {
             '<head><style data-stalux-page-font="">new-font-css</style></head>',
         );
     });
+});
+
+it("normalizes links when an implicit head forces full serialization", () => {
+    const source = '<body><a href="/archives/?tab=new&amp;q=test">归档</a></body>';
+    const document = parse(source, { sourceCodeLocationInfo: true });
+    const emit = createHtmlMutationEmitter(source, document, undefined, false);
+    const head = document.childNodes
+        .flatMap((node) => ("childNodes" in node ? node.childNodes : []))
+        .find((node) => "tagName" in node && node.tagName === "head");
+    if (!(head && "childNodes" in head)) throw new Error("Expected head");
+    const style = defaultTreeAdapter.createElement("style", html.NS.HTML, []);
+    defaultTreeAdapter.appendChild(head, style);
+    expect(emit()).toContain('<a href="/archives?tab=new&amp;q=test">归档</a>');
+    expect(emit()).toContain("<head><style></style></head>");
 });

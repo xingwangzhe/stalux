@@ -3,6 +3,19 @@ import type { HtmlImage } from "./html-images";
 
 /** Public directory holding the generated covers, relative to the build output. */
 export const COVER_DIR = "stalux-covers";
+export const COVER_MIRROR_DIR = "stalux-cover-mirrors";
+
+/** Opt-in snapshots under public; builds never make outbound image requests. */
+export function coverMirrorPath(src: string): string | undefined {
+    try {
+        const url = new URL(src);
+        if (url.protocol !== "https:" || url.username || url.password) return;
+        const key = new Bun.CryptoHasher("sha256").update(url.href).digest("hex");
+        return `/${COVER_MIRROR_DIR}/${key}.webp`;
+    } catch {
+        return;
+    }
+}
 
 // Post cards render at 640x360 and are shown on 2x screens, so 1280 is the
 // widest useful source. Bigger originals only cost bytes.
@@ -50,10 +63,15 @@ export interface CoverContext {
     outDir: string;
     cacheDir: string;
     sharp: SharpFactory;
-    conversions?: Map<string, Promise<string | undefined>>;
+    conversions?: Map<string, Promise<CoverVariant | undefined>>;
     /** Source files this page depends on, so editing a cover invalidates it. */
     dependencies?: Set<string>;
     logger?: { warn: (message: string) => void };
+}
+
+export interface CoverVariant {
+    filename: string;
+    originalWidth?: number;
 }
 
 const digest = (parts: readonly (string | Buffer | Uint8Array)[]): string => {
@@ -82,7 +100,27 @@ export async function upgradeCoverImages(
     for (const image of images) {
         if (!image.attributes.has("data-stalux-cover")) continue;
         const src = image.attributes.get("src");
-        if (!src?.startsWith("/") || src.startsWith("//")) continue;
+        if (!src) continue;
+        const original = image.node.attrs.find((entry) => entry.name === "src");
+        if (!original) continue;
+        if (src.startsWith("https://")) {
+            const mirror = coverMirrorPath(src);
+            if (!mirror) continue;
+            const source = path.resolve(root, `.${mirror}`);
+            // Track even an absent file, so adding a snapshot invalidates old HTML.
+            context.dependencies?.add(source);
+            let conversion = context.conversions?.get(source);
+            if (!conversion) {
+                conversion = cacheCoverMirror(source, cacheDir);
+                context.conversions?.set(source, conversion);
+            }
+            const variant = await conversion;
+            if (!variant) continue;
+            original.value = `/${COVER_DIR}/${variant.filename}`;
+            converted++;
+            continue;
+        }
+        if (!src.startsWith("/") || src.startsWith("//")) continue;
         let pathname: string;
         try {
             pathname = decodeURIComponent(new URL(src, "https://stalux.invalid").pathname);
@@ -98,48 +136,74 @@ export async function upgradeCoverImages(
             conversion = encodeCover(source, pathname, cacheDir, context);
             context.conversions?.set(source, conversion);
         }
-        const filename = await conversion;
-        if (!filename) continue;
-        const attribute = image.node.attrs.find((entry) => entry.name === "src");
-        if (!attribute) continue;
-        attribute.value = `/${COVER_DIR}/${filename}`;
+        const variant = await conversion;
+        if (!variant) continue;
+        original.value = `/${COVER_DIR}/${variant.filename}`;
         converted++;
     }
     return converted;
 }
 
-/** Supply a smaller first prose WebP without changing the gallery's full-size URL. */
-export async function upgradeProseLeadWebp(
+/**
+ * Serve smaller local WebP variants throughout the prose, not just on the first
+ * image. Leave author-supplied responsive markup and the full gallery URL alone.
+ */
+export async function upgradeProseWebps(
     images: readonly HtmlImage[],
     context: CoverContext,
 ): Promise<void> {
-    const image = images.find(({ body }) => body !== undefined);
-    if (!image) return;
-    const { attrs, parentNode } = image.node;
-    if (parentNode && "tagName" in parentNode && parentNode.tagName === "picture") return;
-    if (attrs.some(({ name }) => name === "srcset" || name === "sizes")) return;
-    const src = image.attributes.get("src");
-    const width = Number(attrs.find(({ name }) => name === "width")?.value);
-    if (
-        !(src && /^\/(?![/\\])[^,\s]+\.webp$/iu.test(src) && Number.isInteger(width)) ||
-        width <= WEBP_CARD_WIDTH
-    )
-        return;
     const root = path.resolve(context.outDir);
-    const source = path.resolve(root, `.${decodeURIComponent(src)}`);
-    if (!source.startsWith(`${root}${path.sep}`)) return;
-    context.dependencies?.add(source);
-    let conversion = context.conversions?.get(source);
-    if (!conversion) {
-        conversion = encodeCover(source, src, path.join(context.cacheDir, RECIPE), context);
-        context.conversions?.set(source, conversion);
+    const cacheDir = path.join(context.cacheDir, RECIPE);
+    for (const image of images) {
+        if (image.body === undefined) continue;
+        const { attrs, parentNode } = image.node;
+        if (parentNode && "tagName" in parentNode && parentNode.tagName === "picture") continue;
+        if (attrs.some(({ name }) => name === "srcset" || name === "sizes")) continue;
+        const src = image.attributes.get("src");
+        if (!(src && /^\/(?![/\\])[^,\s]+\.webp$/iu.test(src))) continue;
+        let source: string;
+        try {
+            source = path.resolve(root, `.${decodeURIComponent(src)}`);
+        } catch {
+            continue;
+        }
+        if (!source.startsWith(`${root}${path.sep}`)) continue;
+        context.dependencies?.add(source);
+        let conversion = context.conversions?.get(source);
+        if (!conversion) {
+            conversion = encodeCover(source, src, cacheDir, context);
+            context.conversions?.set(source, conversion);
+        }
+        const variant = await conversion;
+        if (variant?.originalWidth === undefined) continue;
+        attrs.push(
+            {
+                name: "srcset",
+                value: `/${COVER_DIR}/${variant.filename} ${WEBP_CARD_WIDTH}w, ${src} ${variant.originalWidth}w`,
+            },
+            { name: "sizes", value: "(max-width: 768px) calc(100vw - 4rem), 100vw" },
+        );
     }
-    const variant = await conversion;
-    if (!variant) return;
-    attrs.push(
-        { name: "srcset", value: `/${COVER_DIR}/${variant} ${WEBP_CARD_WIDTH}w, ${src} ${width}w` },
-        { name: "sizes", value: "(max-width: 768px) calc(100vw - 4rem), 100vw" },
-    );
+}
+
+async function cacheCoverMirror(
+    source: string,
+    cacheDir: string,
+): Promise<CoverVariant | undefined> {
+    try {
+        const input = Bun.file(source);
+        if (!(await input.exists())) return;
+        const bytes = Buffer.from(await input.bytes());
+        if (bytes.toString("ascii", 0, 4) !== "RIFF" || bytes.toString("ascii", 8, 12) !== "WEBP")
+            return;
+        const filename = `${digest([RECIPE, "cover-mirror", bytes]).slice(0, 16)}.webp`;
+        const target = path.join(cacheDir, filename);
+        if (!(await Bun.file(target).exists())) await Bun.write(target, bytes);
+        return { filename };
+    } catch {
+        // Snapshots are optional. A missing or unreadable one keeps the original URL.
+        return;
+    }
 }
 
 async function encodeCover(
@@ -147,7 +211,7 @@ async function encodeCover(
     pathname: string,
     cacheDir: string,
     context: CoverContext,
-): Promise<string | undefined> {
+): Promise<CoverVariant | undefined> {
     const webp = /\.webp$/iu.test(pathname);
     const input = Bun.file(source);
     if (!(await input.exists())) return;
@@ -164,26 +228,30 @@ async function encodeCover(
     const hash = digest([RECIPE, "webp", String(width), String(quality), bytes]);
     const filename = `${hash.slice(0, 16)}.webp`;
     const cached = path.join(cacheDir, filename);
-    if (!(await Bun.file(cached).exists())) {
-        try {
-            const pipeline = context.sharp(bytes);
-            if (webp) {
-                const metadata = await pipeline.metadata();
-                if ((metadata.width ?? 0) <= width || (metadata.pages ?? 1) > 1) return;
-            }
+    try {
+        const exists = await Bun.file(cached).exists();
+        if (exists && !webp) return { filename };
+        const pipeline = context.sharp(bytes);
+        let originalWidth: number | undefined;
+        if (webp) {
+            const metadata = await pipeline.metadata();
+            if (!metadata.width || metadata.width <= width || (metadata.pages ?? 1) > 1) return;
+            originalWidth = metadata.width;
+        }
+        if (!exists) {
             const encoded = await pipeline
                 .resize({ width, withoutEnlargement: true })
                 .webp({ quality, effort: 5 })
                 .toBuffer();
             if (webp && encoded.length >= bytes.length) return;
             await Bun.write(cached, encoded);
-        } catch (error) {
-            // One malformed source must not fail the page it appears on.
-            context.logger?.warn(`封面转 WebP 失败（${pathname}）：${String(error)}`);
-            return;
         }
+        return originalWidth === undefined ? { filename } : { filename, originalWidth };
+    } catch (error) {
+        // One malformed source must not fail the page it appears on.
+        context.logger?.warn(`封面转 WebP 失败（${pathname}）：${String(error)}`);
+        return;
     }
-    return filename;
 }
 
 /** Copy every cached cover into the build output so cached pages still resolve. */

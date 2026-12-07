@@ -5,9 +5,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { HtmlImage } from "../src/internal/html-images";
 import {
     COVER_DIR,
+    type CoverVariant,
+    coverMirrorPath,
     restoreCoverFiles,
     upgradeCoverImages,
-    upgradeProseLeadWebp,
+    upgradeProseWebps,
 } from "../src/internal/post-cover";
 
 function image(src: string, marked = true): HtmlImage {
@@ -78,7 +80,7 @@ describe("card cover output", () => {
             outDir,
             cacheDir,
             sharp: sharp.factory as never,
-            conversions: new Map<string, Promise<string | undefined>>(),
+            conversions: new Map<string, Promise<CoverVariant | undefined>>(),
         };
         const pages = [1, 2].map(() => ({
             cover: image("/images/cover.png"),
@@ -148,6 +150,38 @@ describe("card cover output", () => {
         for (const entry of images) expect(entry.node.attrs[0]?.value).not.toContain(COVER_DIR);
     });
 
+    it("serves explicitly provided local snapshots without fetching external images", async () => {
+        const remote = "https://cdn.example.com/cover.png";
+        const mirror = coverMirrorPath(remote);
+        if (!mirror) throw new Error("Expected a snapshot path");
+        const local = path.join(outDir, mirror);
+        mkdirSync(path.dirname(local), { recursive: true });
+        writeFileSync(local, "RIFF1234WEBPsnapshot");
+        const cover = image(remote);
+        const absent = image("https://cdn.example.com/missing.jpg");
+        const dependencies = new Set<string>();
+        const sharp = encoder();
+        expect(
+            await upgradeCoverImages([cover, absent], {
+                outDir,
+                cacheDir,
+                sharp: sharp.factory as never,
+                dependencies,
+            }),
+        ).toBe(1);
+        expect(cover.node.attrs[0]?.value).toMatch(/^\/stalux-covers\/[a-f0-9]{16}\.webp$/u);
+        expect(await restoreCoverFiles({ outDir, cacheDir })).toBe(1);
+        const oldUrl = cover.node.attrs[0]?.value;
+        writeFileSync(local, "RIFF1234WEBPnew-snapshot");
+        const edited = image(remote);
+        await upgradeCoverImages([edited], { outDir, cacheDir, sharp: sharp.factory as never });
+        expect(edited.node.attrs[0]?.value).not.toBe(oldUrl);
+        expect(absent.node.attrs[0]?.value).toBe(absent.attributes.get("src"));
+        expect(dependencies).toContain(local);
+        expect(dependencies.size).toBe(2);
+        expect(sharp.factory).not.toHaveBeenCalled();
+    });
+
     it("keeps the original source when the encoder fails", async () => {
         const failing = {
             factory: vi.fn(() => ({
@@ -180,31 +214,41 @@ describe("card cover output", () => {
     });
 });
 
-it("offers a smaller prose WebP without replacing the original or inflating later images", async () => {
+it("offers smaller prose variants without replacing originals or authored sizes", async () => {
     writeFileSync(path.join(outDir, "images", "lead.webp"), Buffer.alloc(64 * 1024));
     const first = image("/images/lead.webp", false);
     first.body = 1;
-    first.node.attrs.push({ name: "width", value: "1320" });
+    first.node.attrs.push({ name: "width", value: "900" });
     const second = image("/images/lead.webp", false);
     second.body = 1;
     second.node.attrs.push({ name: "width", value: "1320" });
+    const marked = image("/images/lead.webp", false);
+    marked.body = 1;
+    marked.node.attrs.push({ name: "sizes", value: "42vw" });
+    const invalid = image("/images/%zz.webp", false);
+    invalid.body = 1;
     const sharp = encoder();
     const context = {
         outDir,
         cacheDir,
+        conversions: new Map<string, Promise<CoverVariant | undefined>>(),
         sharp: (() => ({
             ...sharp.factory(),
             metadata: async () => ({ width: 1320, pages: 1 }),
         })) as never,
         dependencies: new Set<string>(),
     };
-    await upgradeProseLeadWebp([first, second], context);
+    await upgradeProseWebps([invalid, first, second, marked], context);
     const attrs = Object.fromEntries(first.node.attrs.map(({ name, value }) => [name, value]));
     expect(attrs.src).toBe("/images/lead.webp");
     expect(attrs.srcset).toMatch(
         /^\/stalux-covers\/[a-f\d]+\.webp 768w, \/images\/lead\.webp 1320w$/u,
     );
     expect(attrs.sizes).toContain("768px");
-    expect(second.node.attrs.some(({ name }) => name === "srcset")).toBe(false);
+    expect(second.node.attrs.find(({ name }) => name === "srcset")?.value).toBe(attrs.srcset);
+    expect(marked.node.attrs).toHaveLength(2);
+    expect(invalid.node.attrs).toHaveLength(1);
+    expect(sharp.toBuffer).toHaveBeenCalledOnce();
+    expect(sharp.webp).toHaveBeenCalledWith({ quality: 78, effort: 5 });
     expect(context.dependencies).toContain(path.join(outDir, "images/lead.webp"));
 });

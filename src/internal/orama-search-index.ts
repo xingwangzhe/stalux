@@ -1,10 +1,11 @@
 import { save } from "@orama/orama";
 import { type DefaultTreeAdapterMap, parseFragment } from "parse5";
-import { createHastHandle, renderHandle } from "satteri";
+import { createHastHandle, dropHandle, renderHandle } from "satteri";
 import { oramaArtifactVersion } from "../utils/orama-artifact";
 import { indexSearchDocuments, type SearchDocument } from "../utils/orama-search";
 
 type Node = DefaultTreeAdapterMap["node"];
+const blockBoundary = Symbol("blockBoundary");
 const skipped = new Set(["script", "style", "template", "noscript", "nav", "footer", "form"]);
 const blocks = new Set([
     "p",
@@ -26,19 +27,47 @@ const blocks = new Set([
 
 /** Index the rendered content entry, retaining adjacency across inline formatting. */
 export function searchablePostBody(rendered: string | undefined, body: string | undefined): string {
-    function text(node: Node): string {
-        if (
-            "tagName" in node &&
-            (skipped.has(node.tagName) ||
-                node.attrs.some(({ name }) => name === "data-orama-ignore"))
-        )
-            return "";
-        if ("value" in node) return node.value;
-        const children = "childNodes" in node ? node.childNodes.map(text).join("") : "";
-        return "tagName" in node && blocks.has(node.tagName) ? ` ${children} ` : children;
+    let html = rendered;
+    if (html === undefined || html === null) {
+        const handle = createHastHandle(body ?? "", { gfm: true, math: true });
+        try {
+            html = renderHandle(handle);
+        } finally {
+            dropHandle(handle);
+        }
     }
-    const html = rendered ?? renderHandle(createHastHandle(body ?? "", { gfm: true, math: true }));
-    return text(parseFragment(html)).replace(/\s+/gu, " ").trim();
+
+    // Walk in document order and join once instead of copying each subtree at every ancestor.
+    const chunks: string[] = [];
+    const pending: (Node | typeof blockBoundary)[] = [parseFragment(html)];
+    while (pending.length) {
+        const node = pending.pop();
+        if (node === blockBoundary) {
+            chunks.push(" ");
+            continue;
+        }
+        if (node === undefined) break;
+        if ("tagName" in node) {
+            if (
+                skipped.has(node.tagName) ||
+                node.attrs.some(({ name }) => name === "data-orama-ignore")
+            )
+                continue;
+            if (blocks.has(node.tagName)) {
+                chunks.push(" ");
+                pending.push(blockBoundary);
+            }
+        }
+        if ("value" in node) {
+            chunks.push(node.value);
+        } else if ("childNodes" in node) {
+            for (let i = node.childNodes.length - 1; i >= 0; i--) {
+                const child = node.childNodes[i];
+                if (child !== undefined) pending.push(child);
+            }
+        }
+    }
+    return chunks.join("").replace(/\s+/gu, " ").trim();
 }
 
 /** Transmit the corpus once; reconstruct the same index off the UI thread. */

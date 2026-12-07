@@ -22,12 +22,12 @@ import { containMermaidSvgs } from "./offscreen-layout";
 import { createPageOutputCache } from "./page-output-cache";
 import { createParsedPageCache } from "./parsed-page-cache";
 import {
+    type CoverVariant,
     loadCoverEncoder,
     restoreCoverFiles,
     upgradeCoverImages,
-    upgradeProseLeadWebp,
+    upgradeProseWebps,
 } from "./post-cover";
-import { normalizeRouteHrefs } from "./route-hrefs";
 
 interface StaticOutputOptions {
     outDir: string;
@@ -145,7 +145,7 @@ export async function optimizeStaticOutput({
     const linkedCssTextCache = new Map<string, string>();
     const dimensionsCache = new Map<string, Promise<ImageDimensions | undefined>>();
     // Multiple taxonomy pages often share the same original cover.
-    const coverConversions = new Map<string, Promise<string | undefined>>();
+    const coverConversions = new Map<string, Promise<CoverVariant | undefined>>();
     const processPage = async (entry: string) => {
         const output = path.join(outDir, entry);
         const parsed = parsedPages.take(entry);
@@ -175,8 +175,6 @@ export async function optimizeStaticOutput({
         if (/data-stalux-(?:page-font|shared-font-preload)/iu.test(before)) {
             removePageFontStyles(document);
         }
-        // 正文里手写的 /posts/x/ 也统一成路由器实际提供的形态
-        normalizeRouteHrefs(document, siteOrigin, trailingSlash);
         const images = findHtmlImages(before, document);
         await updateLocalImageDimensions(images, outDir, {
             cache: dimensionsCache,
@@ -197,18 +195,34 @@ export async function optimizeStaticOutput({
                     logger,
                 };
                 await upgradeCoverImages(images, coverContext);
-                await upgradeProseLeadWebp(images, coverContext);
+                await upgradeProseWebps(images, coverContext);
             } catch (error) {
                 logger.warn(`封面转 WebP 失败：${describeError(error)}`);
             }
         }
-        const priorityCover = images
-            .find(
-                ({ attributes }) =>
-                    attributes.has("data-stalux-cover") &&
-                    attributes.get("fetchpriority") === "high",
-            )
-            ?.node.attrs.find(({ name }) => name === "src")?.value;
+        const priority = images.find(({ attributes, body, node, start }) => {
+            if (node.attrs.find(({ name }) => name === "fetchpriority")?.value !== "high")
+                return false;
+            if (attributes.has("data-stalux-cover")) return true;
+            // Use only generated responsive prose images. Authored picture/media
+            // and remote or below-the-fold originals keep native discovery.
+            return (
+                body !== undefined &&
+                start - body < 2000 &&
+                !attributes.has("srcset") &&
+                !attributes.has("sizes") &&
+                node.attrs.some(({ name }) => name === "srcset")
+            );
+        });
+        const priorityAttrs = new Map(priority?.node.attrs.map(({ name, value }) => [name, value]));
+        const prioritySrc = priorityAttrs.get("src");
+        const priorityImage = prioritySrc
+            ? {
+                  src: prioritySrc,
+                  srcset: priorityAttrs.get("srcset"),
+                  sizes: priorityAttrs.get("sizes"),
+              }
+            : undefined;
         if (pageFontData) {
             const linkedStylesheetText = await readLinkedStylesheetText(
                 "",
@@ -225,7 +239,7 @@ export async function optimizeStaticOutput({
                 "/_astro/fonts/",
                 linkedStylesheetText,
                 sharedFonts,
-                Boolean(priorityCover),
+                Boolean(priority?.attributes.has("data-stalux-cover")),
             );
             if (pageFont) {
                 pageFontPages++;
@@ -237,7 +251,7 @@ export async function optimizeStaticOutput({
                 await emitFont(pageFont.filename, pageFont.sourcePath);
             }
         }
-        const after = emitHtml(priorityCover);
+        const after = emitHtml(priorityImage);
         if (after !== before) {
             await Bun.write(output, after);
             optimizedImagePages++;

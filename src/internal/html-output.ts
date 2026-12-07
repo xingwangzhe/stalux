@@ -5,9 +5,15 @@ import {
     serialize,
     serializeOuter,
 } from "parse5";
-import { normalizeRouteHref } from "./route-hrefs";
+import { normalizeRouteHref, normalizeRouteHrefs } from "./route-hrefs";
 
 type Element = DefaultTreeAdapterMap["element"];
+
+export interface PriorityImage {
+    src: string;
+    srcset?: string | undefined;
+    sizes?: string | undefined;
+}
 
 /**
  * Serialize AST mutations to image/style nodes without reserializing untouched page subtrees.
@@ -59,14 +65,29 @@ export function createHtmlMutationEmitter(
     }
     visit(document);
 
-    return (priorityCover?: string) => {
+    // For normal pages, patch absolute hrefs directly in the original source.
+    // Only the exceptional serializer needs a second complete traversal.
+    function serializeFallback() {
+        normalizeRouteHrefs(document, origin, trailingSlash);
+        return serialize(document);
+    }
+
+    return (priorityImage?: PriorityImage) => {
         const edits: Array<{ start: number; end: number; value: string }> = [];
-        if (head && priorityCover) {
+        if (head && priorityImage) {
             const preload = defaultTreeAdapter.createElement("link", html.NS.HTML, [
                 { name: "rel", value: "preload" },
                 { name: "as", value: "image" },
                 { name: "fetchpriority", value: "high" },
-                { name: "href", value: priorityCover },
+                // Don't set href for width-based responsive preloads. A
+                // browser that cannot select imagesrcset must not fetch the
+                // full fallback and then a second image selected by <img>.
+                ...(priorityImage.srcset && priorityImage.sizes
+                    ? [
+                          { name: "imagesrcset", value: priorityImage.srcset },
+                          { name: "imagesizes", value: priorityImage.sizes },
+                      ]
+                    : [{ name: "href", value: priorityImage.src }]),
             ]);
             const charset = head.childNodes.find(
                 (node) =>
@@ -74,7 +95,18 @@ export function createHtmlMutationEmitter(
                     node.tagName === "meta" &&
                     node.attrs.some(({ name }) => name === "charset"),
             );
+            const viewport = priorityImage.srcset
+                ? head.childNodes.find(
+                      (node) =>
+                          "tagName" in node &&
+                          node.tagName === "meta" &&
+                          node.attrs.some(
+                              ({ name, value }) => name === "name" && value === "viewport",
+                          ),
+                  )
+                : undefined;
             const position =
+                viewport?.sourceCodeLocation?.endOffset ??
                 charset?.sourceCodeLocation?.endOffset ??
                 head.sourceCodeLocation?.startTag?.endOffset;
             if (position !== undefined) {
@@ -142,7 +174,7 @@ export function createHtmlMutationEmitter(
         if (inserted?.length) {
             const position = head?.sourceCodeLocation?.endTag?.startOffset;
             // Documents with an implicit head have no insertion range; use the standard serializer.
-            if (position === undefined) return serialize(document);
+            if (position === undefined) return serializeFallback();
             edits.push({
                 start: position,
                 end: position,
@@ -154,7 +186,7 @@ export function createHtmlMutationEmitter(
         const parts: string[] = [];
         let offset = 0;
         for (const edit of edits) {
-            if (edit.start < offset) return serialize(document);
+            if (edit.start < offset) return serializeFallback();
             parts.push(source.slice(offset, edit.start), edit.value);
             offset = edit.end;
         }
