@@ -5,7 +5,7 @@
  * 向浏览器/代理注册工具。所有数据源均为构建期静态产物——
  * /api/posts.json（文章元信息索引）、/api/post.abbrlink.json（兼容列表）、
  * /posts/{id}.md（源码导出）、/llms.txt / /llms-full.txt（站点信息镜像）、
- * /orama/index.bin（全文索引）。
+ * /orama/documents-v1.bin（全文索引）。
  *
  * 工具描述跟随站点语言（site.yml 的 lang）：中文站显示中文说明，
  * 英文站显示英文说明，保证 AI 代理与评审（如 webmcp.com）能读懂。

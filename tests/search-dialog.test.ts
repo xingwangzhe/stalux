@@ -4,14 +4,13 @@ import { expect, it, vi } from "vitest";
 import { openSearchDialog } from "../src/scripts/search-dialog";
 
 const setup = vi.hoisted(() => ({
-    loadOramaSearch: vi.fn(async () => ({
-        database: { beforeSearch: [], afterSearch: [] },
-        count: 3,
-        cjk: true,
-    })),
+    ready: vi.fn(async () => {}),
+    search: vi.fn(async () => []),
     defineCustomElement: vi.fn(),
 }));
-vi.mock("../src/scripts/orama-client", () => ({ loadOramaSearch: setup.loadOramaSearch }));
+vi.mock("../src/scripts/orama-client", () => ({
+    createOramaSearch: () => ({ ready: setup.ready, search: setup.search }),
+}));
 vi.mock("@orama/wc-components/dist/components/orama-search-box.js", () => ({
     defineCustomElement: setup.defineCustomElement,
 }));
@@ -40,7 +39,7 @@ it("opens exactly one official Orama modal without a wrapper", async () => {
         },
     });
     expect(document.querySelector("dialog")).toBeNull();
-    expect(setup.loadOramaSearch).toHaveBeenCalledTimes(1);
+    expect(setup.ready).toHaveBeenCalledTimes(1);
     expect(setup.defineCustomElement).toHaveBeenCalledTimes(1);
 });
 

@@ -60,6 +60,7 @@ async function setup(markdownExport = true) {
     );
     vi.stubGlobal("document", document);
     vi.stubGlobal("window", {});
+    vi.stubGlobal("Worker", undefined);
     vi.stubGlobal("location", new URL("https://blog.test/posts/a/"));
     vi.stubGlobal("fetch", fetcher);
     await import("../src/scripts/webmcp");
@@ -128,9 +129,9 @@ describe("static blog WebMCP tools", () => {
             format: "text/plain",
             content: "正文里写了一看好家伙",
         });
-        expect(fetcher.mock.calls.filter(([url]) => url.endsWith("/orama/index.bin"))).toHaveLength(
-            2,
-        );
+        expect(
+            fetcher.mock.calls.filter(([url]) => url.endsWith("/orama/documents-v1.bin")),
+        ).toHaveLength(2);
     });
 
     it("labels metadata-only search when the full-text index is unavailable", async () => {

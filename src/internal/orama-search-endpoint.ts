@@ -3,6 +3,7 @@ import type { APIRoute, GetStaticPaths } from "astro";
 import { getSiteData } from "../utils/config-utils";
 import { toTimestamp } from "../utils/dayjs";
 import { createTranslator } from "../utils/i18n";
+import { oramaArtifactName } from "../utils/orama-artifact";
 import type { SearchDocument } from "../utils/orama-search";
 import { toRoutePath } from "../utils/public-routes";
 import { toMachineDateTime } from "../utils/semantic-time";
@@ -24,7 +25,7 @@ async function getIndexContent() {
 }
 
 export const getStaticPaths = (async () => {
-    const params = { artifact: "index" };
+    const params = { artifact: oramaArtifactName };
     if (import.meta.env.DEV) return [{ params }];
 
     const { posts, about, words, site } = await getIndexContent();
@@ -98,7 +99,7 @@ export const GET: APIRoute = async () => {
                 .join(" "),
         });
     }
-    return new Response(await createOramaIndex(documents, __STALUX_SEARCH_CJK__), {
+    return new Response(createOramaIndex(documents, __STALUX_SEARCH_CJK__), {
         headers: {
             "Content-Type": "application/octet-stream",
             ...(import.meta.env.DEV ? { "Cache-Control": "no-store" } : {}),

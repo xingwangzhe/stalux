@@ -1,6 +1,6 @@
 # 搜索
 
-Stalux 从 Astro 内容集合生成 Orama PT15 索引。开发期按需响应 `/orama/index.bin`，生产构建把同一路由预渲染成静态文件。搜索弹窗和 WebMCP 都使用这份索引。
+Stalux 将 Astro 内容集合压缩成 `/orama/documents-v1.bin`。开发期按需响应，生产构建将其预渲染成静态文件。首次使用时，浏览器在 Worker 内重建 Orama PT15 索引；搜索弹窗与 WebMCP 复用同一个实例。
 
 ## 配置与升级
 

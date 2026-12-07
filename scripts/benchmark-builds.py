@@ -122,7 +122,7 @@ def main():
                     record.update(postprocess_ms=float(match[1]), cache_hits=int(match[2]), pages=int(match[3]))
                 record["agent_summary_verified"] = True
                 record["vite_stages"] = re.findall(r"\[vite\] ✓ built in ([\d.]+(?:ms|s))", text)
-                index_path = root / "dist/orama/index.bin"
+                index_path = root / "dist/orama/documents-v1.bin"
                 if index_path.is_file():
                     record["orama_index_bytes"] = index_path.stat().st_size
                 records.append(record)

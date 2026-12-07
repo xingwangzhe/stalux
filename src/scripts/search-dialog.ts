@@ -1,17 +1,12 @@
 import type { OramaSearchBox } from "@orama/wc-components/dist/components/orama-search-box.js";
 import { escape as escapeHtml } from "html-escaper";
-import {
-    searchInput,
-    searchParameters,
-    searchVector,
-    selectSearchHits,
-} from "../utils/orama-search";
 import { toRoutePath } from "../utils/public-routes";
+import { searchInput } from "../utils/search-input";
 import { sitePath } from "../utils/site-path";
 import { navigate } from "./navigation-client";
-import { loadOramaSearch } from "./orama-client";
+import { createOramaSearch } from "./orama-client";
 
-let pending: Promise<Awaited<ReturnType<typeof loadOramaSearch>>> | undefined;
+let pending: ReturnType<typeof loadSearchUi> | undefined;
 
 const metadataBadge =
     "display:inline-flex;align-items:center;max-inline-size:100%;box-sizing:border-box;padding:.2em .55em;border:1px solid var(--stalux-label-border);border-radius:.45em;overflow-wrap:anywhere;color:var(--stalux-label-ink);background:var(--tag-bg)";
@@ -167,10 +162,11 @@ function excerpt(content: string, description: string, terms: string[]) {
 }
 
 async function loadSearchUi(clockIcon: string) {
-    const [component, index, { default: stylesheet }] = await Promise.all([
+    const engine = createOramaSearch(import.meta.env.BASE_URL);
+    const [component, { default: stylesheet }] = await Promise.all([
         import("@orama/wc-components/dist/components/orama-search-box.js"),
-        loadOramaSearch(import.meta.env.BASE_URL),
         import("@orama/wc-components/dist/orama-ui/orama-ui.css?inline"),
+        engine.ready(),
     ]);
     const style = document.createElement("style");
     style.textContent = stylesheet.replace(
@@ -178,58 +174,47 @@ async function loadSearchUi(clockIcon: string) {
         "",
     );
     document.head.append(style);
-    const { database, cjk, count } = index;
-    const searchTerms = new WeakMap<object, string[]>();
-    database.beforeSearch.push((_db, params) => {
-        const { term, quoted, terms } = searchInput(params.term ?? "");
-        searchTerms.set(params, terms);
-        Object.assign(
-            params,
-            searchParameters(term, document.documentElement.lang.toLowerCase(), count),
-        );
-        if (params.mode === "hybrid") {
-            params.vector = { property: "embedding", value: searchVector(term, cjk) };
-            params.similarity = quoted ? 2 : 0.25;
-            params.hybridWeights = { text: 0.85, vector: 0.15 };
-        }
-    });
-    database.afterSearch.push((_db, params, _language, results) => {
-        const terms = searchTerms.get(params) ?? [];
-        const hits = selectSearchHits(results.hits, terms);
-        results.count = hits.length;
-        results.hits = hits.map((hit) => {
-            const record = hit.document;
-            const date = record.publishedDate;
-            const metadata = [
-                date
-                    ? `<time datetime="${escapeHtml(date)}" style="${metadataBadge};gap:.4em;font-variant-numeric:tabular-nums">${clockIcon}${escapeHtml(date.slice(0, 16).replace("T", " "))}</time>`
-                    : "",
-                record.category
-                    ? `<a href="${taxonomyHref("categories", record.category)}" style="${metadataLink};background:var(--category-bg);font-weight:600">${escapeHtml(record.category)}</a>`
-                    : "",
-                ...[...new Set(record.tags ?? [])].map(
-                    (tag) =>
-                        `<a href="${taxonomyHref("tags", String(tag))}" style="${metadataLink}">#${escapeHtml(String(tag))}</a>`,
-                ),
-            ]
-                .filter(Boolean)
-                .join("");
+    const client = {
+        async search({ term = "" }: { term?: string }) {
+            const { terms } = searchInput(term);
+            const hits = await engine.search(term);
             return {
-                ...hit,
-                document: {
-                    ...record,
-                    title: `<span style="white-space:normal">${highlight(record.title, terms)}</span>`,
-                    description:
-                        `<span style="white-space:normal">${excerpt(record.content, record.description, terms)}</span>` +
-                        (metadata
-                            ? `<template data-stalux-search-metadata><div data-stalux-search-actions style="display:flex;flex-wrap:wrap;gap:.375rem;white-space:normal;margin:0 .75rem .65rem 2.75rem;font-size:.9375rem;line-height:1.4">${metadata}</div></template>`
-                            : ""),
-                },
+                count: hits.length,
+                hits: hits.map((hit) => {
+                    const record = hit.document;
+                    const date = record.publishedDate;
+                    const metadata = [
+                        date
+                            ? `<time datetime="${escapeHtml(date)}" style="${metadataBadge};gap:.4em;font-variant-numeric:tabular-nums">${clockIcon}${escapeHtml(date.slice(0, 16).replace("T", " "))}</time>`
+                            : "",
+                        record.category
+                            ? `<a href="${taxonomyHref("categories", record.category)}" style="${metadataLink};background:var(--category-bg);font-weight:600">${escapeHtml(record.category)}</a>`
+                            : "",
+                        ...[...new Set(record.tags ?? [])].map(
+                            (tag) =>
+                                `<a href="${taxonomyHref("tags", String(tag))}" style="${metadataLink}">#${escapeHtml(String(tag))}</a>`,
+                        ),
+                    ]
+                        .filter(Boolean)
+                        .join("");
+                    return {
+                        ...hit,
+                        document: {
+                            ...record,
+                            title: `<span style="white-space:normal">${highlight(record.title, terms)}</span>`,
+                            description:
+                                `<span style="white-space:normal">${excerpt(record.content, record.description, terms)}</span>` +
+                                (metadata
+                                    ? `<template data-stalux-search-metadata><div data-stalux-search-actions style="display:flex;flex-wrap:wrap;gap:.375rem;white-space:normal;margin:0 .75rem .65rem 2.75rem;font-size:.9375rem;line-height:1.4">${metadata}</div></template>`
+                                    : ""),
+                        },
+                    };
+                }),
             };
-        });
-    });
+        },
+    };
     component.defineCustomElement();
-    return index;
+    return client;
 }
 
 export function closeSearchDialog() {
@@ -254,7 +239,7 @@ export async function openSearchDialog(signal: AbortSignal) {
         pending = undefined;
         throw error;
     });
-    const { database } = await pending;
+    const client = await pending;
     if (
         signal.aborted ||
         !anchor.isConnected ||
@@ -277,12 +262,8 @@ export async function openSearchDialog(signal: AbortSignal) {
         },
     };
     box.linksTarget = "_self";
-    box.clientInstance = database;
-    box.searchParams = {
-        mode: "hybrid",
-        term: "",
-        vector: { property: "embedding", value: [] },
-    };
+    // WC components 0.8.1 calls the core adapter's search() directly when chat is disabled.
+    box.oramaCoreClientInstance = client as NonNullable<typeof box.oramaCoreClientInstance>;
     box.resultMap = { path: "url" };
     const dictionary = anchor.dataset.searchDictionary;
     if (dictionary) box.dictionary = JSON.parse(dictionary);

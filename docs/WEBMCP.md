@@ -12,7 +12,7 @@ Stalux 内置页面内 WebMCP 工具：支持 WebMCP 的浏览器代理或扩展
 | `stalux_get_post` | 按 abbrlink / 标题关键词取单篇元信息 | `/api/posts.json` |
 | `stalux_current_post` | 当前正在浏览的文章元信息 | `/api/posts.json` |
 | `stalux_random_post` | 随机挑一篇文章的元信息 | `/api/posts.json` |
-| `stalux_search_posts` | 全文搜索文章 | `/orama/index.bin` |
+| `stalux_search_posts` | 全文搜索文章 | `/orama/documents-v1.bin` |
 | `stalux_read_post` | 分段读取 Markdown；未导出时读取已索引纯文本 | Markdown / Orama |
 | `stalux_site_info` | 站点信息 + `llms.txt` / `llms-full.txt` 入口 | `settings.site`（构建期） |
 

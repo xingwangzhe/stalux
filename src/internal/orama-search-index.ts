@@ -1,8 +1,7 @@
-import { insert } from "@orama/orama";
-import { persist } from "@orama/plugin-data-persistence";
 import { type DefaultTreeAdapterMap, parseFragment } from "parse5";
 import { createHastHandle, renderHandle } from "satteri";
-import { createSearchIndex, type SearchDocument, searchVector } from "../utils/orama-search";
+import { oramaArtifactVersion } from "../utils/orama-artifact";
+import type { SearchDocument } from "../utils/orama-search";
 
 type Node = DefaultTreeAdapterMap["node"];
 const skipped = new Set(["script", "style", "template", "noscript", "nav", "footer", "form"]);
@@ -41,22 +40,9 @@ export function searchablePostBody(rendered: string | undefined, body: string | 
     return text(parseFragment(html)).replace(/\s+/gu, " ").trim();
 }
 
-export async function createOramaIndex(documents: SearchDocument[], cjk: boolean) {
-    const database = createSearchIndex(cjk);
-    for (const document of documents) {
-        const record = {
-            ...document,
-            id: document.url,
-            embedding: searchVector(
-                `${document.title} ${document.description} ${document.keywords} ${document.content}`,
-                cjk,
-            ),
-        };
-        insert(database, record);
-    }
-    const serialized = await persist(database, "json");
-    if (typeof serialized !== "string") throw new Error("Orama did not serialize a JSON index");
-    return Bun.gzipSync(`{"cjk":${cjk},"data":${serialized},"count":${documents.length}}`, {
+/** Transmit the corpus once; reconstruct the same index off the UI thread. */
+export function createOramaIndex(documents: SearchDocument[], cjk: boolean) {
+    return Bun.gzipSync(JSON.stringify({ version: oramaArtifactVersion, cjk, documents }), {
         level: 9,
     });
 }

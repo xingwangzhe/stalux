@@ -1,6 +1,7 @@
-import { insert, load } from "@orama/orama";
+import { insert } from "@orama/orama";
 import { expect, it } from "vitest";
 import { createOramaIndex, searchablePostBody } from "../src/internal/orama-search-index";
+import { loadOramaIndex } from "../src/scripts/orama-engine";
 import { createSearchIndex, searchDocuments, searchVector } from "../src/utils/orama-search";
 
 it("matches continuous CJK terms and preserves publication order and post lookup", async () => {
@@ -63,10 +64,8 @@ it("writes a reproducible search index with stable document IDs", async () => {
     const first = await createOramaIndex(documents, true);
     expect(await createOramaIndex(documents, true)).toEqual(first);
     const artifact = JSON.parse(new TextDecoder().decode(Bun.gunzipSync(first)));
-    expect(artifact.data.internalDocumentIDStore.internalIdToId).toEqual([url]);
-    expect(artifact.data.sorting).toEqual({ enabled: false });
-    const index = createSearchIndex(true);
-    load(index, artifact.data);
+    expect(artifact).toEqual({ version: 1, cjk: true, documents });
+    const { database: index } = await loadOramaIndex("/", async () => new Response(first));
     const matches = await searchDocuments(index, '"好家伙"', {
         cjk: true,
         language: "zh-cn",

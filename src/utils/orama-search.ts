@@ -1,15 +1,12 @@
 import { create, type OramaPlugin, search } from "@orama/orama";
 import { pluginPT15 } from "@orama/plugin-pt15";
 import { createTokenizer } from "@orama/tokenizers/mandarin";
+import { normalizeSearch, searchInput } from "./search-input";
 
 const dimensions = 512;
 const cjkRun = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]+/gu;
 const technicalWord = /[a-z][a-z0-9]*(?:[+#._-][a-z0-9+#._-]+)*/gu;
 const searchableFields = ["title", "description", "keywords", "content"] as const;
-
-export function normalizeSearch(value: string) {
-    return value.normalize("NFKC").toLowerCase();
-}
 
 export function createSearchIndex(cjk: boolean, plugins: OramaPlugin[] = [pluginPT15()]) {
     const mandarin = createTokenizer();
@@ -95,16 +92,6 @@ export function searchVector(raw: string, cjk: boolean): number[] {
         vector[index] = vector[index]! + (hash & 0x10000 ? 1 : -1);
     }
     return vector;
-}
-
-export function searchInput(raw: string) {
-    const quoted = /^"(.+)"$/u.exec(raw.trim());
-    const term = normalizeSearch(quoted?.[1] ?? raw).trim();
-    return {
-        term,
-        quoted: Boolean(quoted),
-        terms: quoted ? [term] : term.split(/\s+/u).filter(Boolean),
-    };
 }
 
 export function searchParameters(term: string, language: string, limit: number, post?: string) {

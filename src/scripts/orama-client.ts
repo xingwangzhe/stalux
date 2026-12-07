@@ -1,44 +1,115 @@
-import { load, type RawData } from "@orama/orama";
-import { createSearchIndex, searchDocuments } from "../utils/orama-search";
-import { sitePath } from "../utils/site-path";
+import type { OramaFetch, OramaHit } from "./orama-engine";
 
-export async function loadOramaSearch(base: string, request: typeof fetch = fetch) {
-    const response = await request(sitePath("orama/index.bin", base));
-    if (!(response.ok && response.body)) throw new Error(`Orama index HTTP ${response.status}`);
-    const inflated = response.body.pipeThrough(new DecompressionStream("gzip"));
-    const artifact = (await new Response(inflated).json()) as {
-        cjk: boolean;
-        count: number;
-        data: RawData;
-    };
-    const database = createSearchIndex(artifact.cjk);
-    load(database, artifact.data);
-    return { ...artifact, database };
+type OramaCommand =
+    | { type: "init"; base: string }
+    | { type: "search"; query: string; language: string; post: string | undefined };
+export type OramaRequest = OramaCommand & { id: number };
+export interface OramaResponse {
+    id: number;
+    hits?: OramaHit[] | undefined;
+    error?: string;
 }
 
-export function createOramaSearch(
+function connectWorker(onClose: () => void) {
+    const worker = new Worker(new URL("./orama-worker.ts", import.meta.url), { type: "module" });
+    const pending = new Map<
+        number,
+        { resolve: (message: OramaResponse) => void; reject: (error: Error) => void }
+    >();
+    let nextId = 0;
+    let closed = false;
+    function close() {
+        if (closed) return;
+        closed = true;
+        onClose();
+        worker.terminate();
+        for (const { reject } of pending.values()) reject(new Error("Orama worker stopped"));
+        pending.clear();
+    }
+    worker.addEventListener("error", close);
+    worker.addEventListener("messageerror", close);
+    worker.addEventListener("message", ({ data }: MessageEvent<OramaResponse>) => {
+        const callback = pending.get(data.id);
+        pending.delete(data.id);
+        if (data.error === undefined) callback?.resolve(data);
+        else callback?.reject(new Error(data.error));
+    });
+    return {
+        close,
+        send(command: OramaCommand) {
+            if (closed) return Promise.reject(new Error("Orama worker stopped"));
+            const id = ++nextId;
+            return new Promise<OramaResponse>((resolve, reject) => {
+                pending.set(id, { resolve, reject });
+                try {
+                    worker.postMessage({ ...command, id } satisfies OramaRequest);
+                } catch (error) {
+                    pending.delete(id);
+                    reject(error);
+                }
+            });
+        },
+    };
+}
+
+type Engine = Pick<ReturnType<typeof import("./orama-engine").createOramaEngine>, "search">;
+
+function createClient(
     base: string,
-    request: typeof fetch = fetch,
-    language = () => document.documentElement.lang.toLowerCase(),
+    request?: OramaFetch,
+    pageLanguage = () => document.documentElement.lang.toLowerCase(),
 ) {
-    let pending: ReturnType<typeof loadOramaSearch> | undefined;
+    let pending: Promise<Engine> | undefined;
+    async function connect(): Promise<Engine> {
+        if (request || typeof window === "undefined" || typeof Worker === "undefined") {
+            const { createOramaEngine } = await import("./orama-engine");
+            const engine = createOramaEngine(base, request);
+            await engine.ready();
+            return engine;
+        }
+        const worker = connectWorker(() => {
+            pending = undefined;
+        });
+        try {
+            await worker.send({ type: "init", base });
+        } catch (error) {
+            worker.close();
+            throw error;
+        }
+        return {
+            async search(query, language, post) {
+                const response = await worker.send({ type: "search", query, language, post });
+                return response.hits ?? [];
+            },
+        };
+    }
     function index() {
-        pending ??= loadOramaSearch(base, request).catch((error: unknown) => {
+        pending ??= connect().catch((error: unknown) => {
             pending = undefined;
             throw error;
         });
         return pending;
     }
     return {
-        ready: index,
+        async ready() {
+            await index();
+        },
         async search(query: string, post?: string) {
-            const { cjk, count, database } = await index();
-            return searchDocuments(database, query, {
-                cjk,
-                language: language(),
-                limit: count,
-                ...(post ? { post } : {}),
-            });
+            const engine = await index();
+            return engine.search(query, pageLanguage(), post);
         },
     };
+}
+
+const clients = new Map<string, ReturnType<typeof createClient>>();
+
+/** The modal and WebMCP share one fetch and one database. */
+export function createOramaSearch(base: string, request?: OramaFetch, language?: () => string) {
+    if (request || language) return createClient(base, request, language);
+    let client = clients.get(base);
+    if (!client) {
+        client = createClient(base);
+        clients.set(base, client);
+    }
+    return client;
 }
