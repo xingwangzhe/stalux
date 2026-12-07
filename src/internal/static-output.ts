@@ -20,6 +20,7 @@ import { promoteCodeStyles } from "./html-styles";
 import { type ImageDimensions, updateLocalImageDimensions } from "./image-dimensions";
 import { containMermaidSvgs } from "./offscreen-layout";
 import { createPageOutputCache } from "./page-output-cache";
+import { createParsedPageCache } from "./parsed-page-cache";
 import {
     loadCoverEncoder,
     restoreCoverFiles,
@@ -73,6 +74,7 @@ export async function optimizeStaticOutput({
     const pageEntries = outputFiles.filter(
         (entry) => entry.endsWith(".html") && !publicPages.has(entry),
     );
+    const parsedPages = createParsedPageCache();
     let sharedFonts: Awaited<ReturnType<typeof writeSharedFontSubsetsAsync>> = [];
     let sharedFontKey = "";
     if (pageFontData) {
@@ -85,6 +87,7 @@ export async function optimizeStaticOutput({
                 path.join(sourceDir, "internal/font-slices.ts"),
                 path.resolve(path.dirname(parserEntry), "../package.json"),
             ],
+            parsedPages.parse,
         );
         logger.info(`shared glyph scan ${(performance.now() - sharedScanStarted).toFixed(1)}ms`);
         sharedFonts = await writeSharedFontSubsetsAsync(
@@ -108,6 +111,7 @@ export async function optimizeStaticOutput({
                 "internal/offscreen-layout.ts",
                 "internal/post-cover.ts",
                 "internal/page-output-cache.ts",
+                "internal/parsed-page-cache.ts",
                 "internal/style-names.generated.ts",
                 "plugins/feature-flags.ts",
                 "../package.json",
@@ -122,6 +126,7 @@ export async function optimizeStaticOutput({
         JSON.stringify([sharedFontKey, siteOrigin, trailingSlash]),
     );
     let cacheHits = 0;
+    let reusedParses = 0;
     let optimizedImagePages = 0;
     let pageFontPages = 0;
     let pageFontSubsetCacheHits = 0;
@@ -143,7 +148,8 @@ export async function optimizeStaticOutput({
     const coverConversions = new Map<string, Promise<string | undefined>>();
     const processPage = async (entry: string) => {
         const output = path.join(outDir, entry);
-        const before = await Bun.file(output).text();
+        const parsed = parsedPages.take(entry);
+        const before = parsed?.html ?? (await Bun.file(output).text());
         const cached = await outputCache.get(entry, before);
         if (cached) {
             if (cached.font && pageFontData) {
@@ -159,7 +165,8 @@ export async function optimizeStaticOutput({
         }
         let cachedFont: { filename: string; sourcePath: string } | undefined;
         const dependencies = new Set<string>();
-        const document = parse(before, { sourceCodeLocationInfo: true });
+        const document = parsed?.document ?? parse(before, { sourceCodeLocationInfo: true });
+        if (parsed) reusedParses++;
         const emitHtml = createHtmlMutationEmitter(before, document, siteOrigin, trailingSlash);
         promoteCodeStyles(document);
         containMermaidSvgs(document);
@@ -263,6 +270,10 @@ export async function optimizeStaticOutput({
             .join(", ");
         logger.info(`generated shared shell font subsets (${sharedSummary})`);
     }
+    if (reusedParses > 0)
+        logger.info(
+            `reused shared-font HTML parse for ${reusedParses}/${pageEntries.length} pages`,
+        );
     logger.info(
         `HTML postprocessing ${(performance.now() - started).toFixed(1)}ms; cache ${cacheHits}/${pageEntries.length}`,
     );

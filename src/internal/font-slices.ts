@@ -319,6 +319,10 @@ export async function scanSharedFontGlyphs(
     outputDir: string,
     cacheFile: string,
     cacheDependencies: readonly string[],
+    parsePage: (entry: string, html: string) => DefaultTreeAdapterMap["document"] = (
+        _entry,
+        html,
+    ) => parse(html),
 ): Promise<SharedFontGlyphs> {
     const digest = (value: string) => new Bun.CryptoHasher("sha256").update(value).digest("hex");
     const dependencySources = await Promise.all(
@@ -349,7 +353,7 @@ export async function scanSharedFontGlyphs(
         if (record?.[0] !== hash) {
             if (/data-stalux-font-group/u.test(html)) {
                 const glyphs = createSharedFontGlyphs();
-                collectSharedFontGlyphs(parse(html), glyphs);
+                collectSharedFontGlyphs(parsePage(entry, html), glyphs);
                 record = [hash, [...glyphs.header].join(""), [...glyphs.footer].join("")];
             } else {
                 record = [hash, "", ""];
