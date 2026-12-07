@@ -1,4 +1,4 @@
-import { create, type OramaPlugin, search } from "@orama/orama";
+import { create, insert, type OramaPlugin, search } from "@orama/orama";
 import { pluginPT15 } from "@orama/plugin-pt15";
 import { createTokenizer } from "@orama/tokenizers/mandarin";
 import { normalizeSearch, searchInput } from "./search-input";
@@ -92,6 +92,21 @@ export function searchVector(raw: string, cjk: boolean): number[] {
         vector[index] = vector[index]! + (hash & 0x10000 ? 1 : -1);
     }
     return vector;
+}
+
+export function indexSearchDocuments(documents: SearchDocument[], cjk: boolean) {
+    const database = createSearchIndex(cjk);
+    for (const document of documents) {
+        insert(database, {
+            ...document,
+            id: document.url,
+            embedding: searchVector(
+                `${document.title} ${document.description} ${document.keywords} ${document.content}`,
+                cjk,
+            ),
+        });
+    }
+    return database;
 }
 
 export function searchParameters(term: string, language: string, limit: number, post?: string) {

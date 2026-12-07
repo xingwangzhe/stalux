@@ -1,7 +1,8 @@
+import type { OramaLoadMode } from "../utils/orama-artifact";
 import type { OramaFetch, OramaHit } from "./orama-engine";
 
 type OramaCommand =
-    | { type: "init"; base: string }
+    | { type: "init"; base: string; mode: OramaLoadMode }
     | { type: "search"; query: string; language: string; post: string | undefined };
 export type OramaRequest = OramaCommand & { id: number };
 export interface OramaResponse {
@@ -54,6 +55,25 @@ function connectWorker(onClose: () => void) {
 
 type Engine = Pick<ReturnType<typeof import("./orama-engine").createOramaEngine>, "search">;
 
+export function chooseOramaMode(
+    coarsePointer: boolean,
+    connection?: { saveData?: boolean; effectiveType?: string },
+): OramaLoadMode {
+    if (coarsePointer || connection?.saveData) return "corpus";
+    if (["slow-2g", "2g", "3g"].includes(connection?.effectiveType ?? "")) return "corpus";
+    // Chromium may report an estimated downlink below 2 Mbps on localhost.
+    return "snapshot";
+}
+
+function browserLoadMode(): OramaLoadMode {
+    if (typeof window === "undefined" || typeof window.matchMedia !== "function") return "corpus";
+    return chooseOramaMode(
+        window.matchMedia("(pointer: coarse)").matches,
+        (navigator as Navigator & { connection?: Parameters<typeof chooseOramaMode>[1] })
+            .connection,
+    );
+}
+
 function createClient(
     base: string,
     request?: OramaFetch,
@@ -61,9 +81,10 @@ function createClient(
 ) {
     let pending: Promise<Engine> | undefined;
     async function connect(): Promise<Engine> {
+        const mode = browserLoadMode();
         if (request || typeof window === "undefined" || typeof Worker === "undefined") {
             const { createOramaEngine } = await import("./orama-engine");
-            const engine = createOramaEngine(base, request);
+            const engine = createOramaEngine(base, request, mode);
             await engine.ready();
             return engine;
         }
@@ -71,7 +92,7 @@ function createClient(
             pending = undefined;
         });
         try {
-            await worker.send({ type: "init", base });
+            await worker.send({ type: "init", base, mode });
         } catch (error) {
             worker.close();
             throw error;

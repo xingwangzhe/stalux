@@ -1,7 +1,8 @@
+import { save } from "@orama/orama";
 import { type DefaultTreeAdapterMap, parseFragment } from "parse5";
 import { createHastHandle, renderHandle } from "satteri";
 import { oramaArtifactVersion } from "../utils/orama-artifact";
-import type { SearchDocument } from "../utils/orama-search";
+import { indexSearchDocuments, type SearchDocument } from "../utils/orama-search";
 
 type Node = DefaultTreeAdapterMap["node"];
 const skipped = new Set(["script", "style", "template", "noscript", "nav", "footer", "form"]);
@@ -45,4 +46,10 @@ export function createOramaIndex(documents: SearchDocument[], cjk: boolean) {
     return Bun.gzipSync(JSON.stringify({ version: oramaArtifactVersion, cjk, documents }), {
         level: 9,
     });
+}
+
+/** Keep the fast and legacy index URL for desktop and older tabs. */
+export function createOramaSnapshot(documents: SearchDocument[], cjk: boolean) {
+    const data = save(indexSearchDocuments(documents, cjk));
+    return Bun.gzipSync(JSON.stringify({ cjk, data, count: documents.length }), { level: 6 });
 }

@@ -1,6 +1,6 @@
 # 搜索
 
-Stalux 将 Astro 内容集合压缩成 `/orama/documents-v1.bin`。开发期按需响应，生产构建将其预渲染成静态文件。首次使用时，浏览器在 Worker 内重建 Orama PT15 索引；搜索弹窗与 WebMCP 复用同一个实例。
+Stalux 生成两个等价的静态搜索资源：`/orama/documents-v1.bin` 存放压缩语料，面向触屏或慢网；`/orama/index.bin` 存放预构建索引，在快速桌面连接上避免重新建索引。每次只下载其中一个，Worker 执行加载和检索，搜索弹窗与 WebMCP 复用同一个实例。
 
 ## 配置与升级
 

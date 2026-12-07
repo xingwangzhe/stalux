@@ -3,12 +3,12 @@ import type { APIRoute, GetStaticPaths } from "astro";
 import { getSiteData } from "../utils/config-utils";
 import { toTimestamp } from "../utils/dayjs";
 import { createTranslator } from "../utils/i18n";
-import { oramaArtifactName } from "../utils/orama-artifact";
+import { oramaArtifactName, oramaSnapshotName } from "../utils/orama-artifact";
 import type { SearchDocument } from "../utils/orama-search";
 import { toRoutePath } from "../utils/public-routes";
 import { toMachineDateTime } from "../utils/semantic-time";
 import { sitePath } from "../utils/site-path";
-import { createOramaIndex, searchablePostBody } from "./orama-search-index";
+import { createOramaIndex, createOramaSnapshot, searchablePostBody } from "./orama-search-index";
 
 declare const __STALUX_SEARCH_CJK__: boolean;
 
@@ -25,8 +25,10 @@ async function getIndexContent() {
 }
 
 export const getStaticPaths = (async () => {
-    const params = { artifact: oramaArtifactName };
-    if (import.meta.env.DEV) return [{ params }];
+    const paths = [oramaArtifactName, oramaSnapshotName].map((artifact) => ({
+        params: { artifact },
+    }));
+    if (import.meta.env.DEV) return paths;
 
     const { posts, about, words, site } = await getIndexContent();
     const hash = new Bun.CryptoHasher("sha256");
@@ -44,10 +46,11 @@ export const getStaticPaths = (async () => {
         for (const { id, digest, rendered, body, data } of collection)
             hash.update(JSON.stringify([id, data, rendered?.html ?? digest ?? body]));
     }
-    return [{ params, cacheKey: hash.digest("hex") }];
+    const contentKey = hash.digest("hex");
+    return paths.map(({ params }) => ({ params, cacheKey: `${params.artifact}:${contentKey}` }));
 }) satisfies GetStaticPaths;
 
-export const GET: APIRoute = async () => {
+async function getDocuments() {
     const { posts, about, words, site } = await getIndexContent();
     const { lang, timezone } = site;
     const locale = lang || "zh-CN";
@@ -99,7 +102,17 @@ export const GET: APIRoute = async () => {
                 .join(" "),
         });
     }
-    return new Response(createOramaIndex(documents, __STALUX_SEARCH_CJK__), {
+    return documents;
+}
+
+// Share corpus extraction if the prerender worker serves both artifacts, but never cache dev content.
+let prerenderDocuments: ReturnType<typeof getDocuments> | undefined;
+export const GET: APIRoute = async ({ params }) => {
+    const documents = await (import.meta.env.DEV
+        ? getDocuments()
+        : (prerenderDocuments ??= getDocuments()));
+    const artifact = params.artifact === oramaSnapshotName ? createOramaSnapshot : createOramaIndex;
+    return new Response(artifact(documents, __STALUX_SEARCH_CJK__), {
         headers: {
             "Content-Type": "application/octet-stream",
             ...(import.meta.env.DEV ? { "Cache-Control": "no-store" } : {}),

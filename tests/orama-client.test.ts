@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { createOramaIndex } from "../src/internal/orama-search-index";
-import { createOramaSearch } from "../src/scripts/orama-client";
+import { createOramaIndex, createOramaSnapshot } from "../src/internal/orama-search-index";
+import { chooseOramaMode, createOramaSearch } from "../src/scripts/orama-client";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -40,4 +40,36 @@ it("shares one packaged corpus across modal and WebMCP callers and retries stale
         ["/blog/orama/documents-v1.bin"],
         ["/blog/orama/documents-v1.bin"],
     ]);
+});
+
+it("selects exactly one asset based on device and connection hints", () => {
+    expect(chooseOramaMode(true, { effectiveType: "4g" })).toBe("corpus");
+    expect(chooseOramaMode(false, { saveData: true })).toBe("corpus");
+    expect(chooseOramaMode(false, { effectiveType: "3g" })).toBe("corpus");
+    expect(chooseOramaMode(false)).toBe("snapshot");
+    expect(chooseOramaMode(false, { effectiveType: "4g" })).toBe("snapshot");
+});
+
+it("loads the prebuilt artifact for the fast path and preserves the same hits", async () => {
+    const documents = [
+        {
+            url: "/posts/fast/",
+            post: "fast",
+            language: "zh-cn",
+            title: "快照",
+            description: "",
+            keywords: "",
+            content: "全文搜索验证",
+            published: 1,
+        },
+    ];
+    const fetcher = vi.fn(
+        async (_url: string) => new Response(createOramaSnapshot(documents, true)),
+    );
+    vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+    vi.stubGlobal("navigator", { connection: { effectiveType: "4g", downlink: 12 } });
+    const desktop = createOramaSearch("/", fetcher, () => "zh-cn");
+    const [hit] = await desktop.search('"全文搜索"');
+    expect(hit?.document).toMatchObject(documents[0]!);
+    expect(fetcher.mock.calls).toEqual([["/orama/index.bin"]]);
 });

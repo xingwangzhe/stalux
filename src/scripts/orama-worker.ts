@@ -8,7 +8,7 @@ globalThis.addEventListener("message", async ({ data }: MessageEvent<OramaReques
     try {
         let hits: OramaResponse["hits"];
         if (data.type === "init") {
-            engine = createOramaEngine(data.base);
+            engine = createOramaEngine(data.base, undefined, data.mode);
             await engine.ready();
         } else {
             if (!engine) throw new Error("Orama worker is not initialized");
