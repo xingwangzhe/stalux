@@ -108,7 +108,7 @@ bun run preview   # 本地预览生产产物
 | [字体](./docs/FONTS.md) | 中文按页字体子集、缓存、字体许可 |
 | [搜索](./docs/SEARCH.md) | `orama` 配置、PT15 索引、`searchKeywords` 与升级迁移 |
 | [统计](./docs/ANALYTICS.md) | Google Analytics、Clarity、Umami、Vercount |
-| [性能与加载](./docs/PERFORMANCE.md) | 按可见性加载、首屏 CSS、路由预热、背景资源 |
+| [性能与加载](./docs/PERFORMANCE.md) | 按可见性加载、首屏 CSS、路由预热、响应式背景与逐路由 Lighthouse 验收 |
 | [部署](./docs/DEPLOYMENT.md) | 静态构建、EdgeOne、缓存目录、产物检查 |
 | [WebMCP](./docs/WEBMCP.md) | 页面内 AI 工具、数据源、启停、polyfill |
 | [文章分享卡片](./docs/SOCIAL-CARDS.md) | 头像默认图与文章 `og:image` 覆盖 |

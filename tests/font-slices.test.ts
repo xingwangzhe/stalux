@@ -270,3 +270,29 @@ describe("page-specific font subsets", () => {
         }
     });
 });
+
+it("preloads only the early archive glyphs while retaining all original late glyphs", async () => {
+    const root = mkdtempSync(join(tmpdir(), "stalux-archive-font-"));
+    try {
+        const later = Array.from({ length: 140 }, (_, i) => String.fromCodePoint(0x4e00 + i)).join(
+            "",
+        );
+        const document = parse(
+            `<body><p>首页甲</p><ul><li data-stalux-font-later>甲${later}</li></ul>`,
+        );
+        const result = await writePageFontSubsetIntoDocumentAsync(
+            document,
+            readFileSync("src/assets/fonts/LXGWWenKai-Regular.woff2"),
+            root,
+        );
+        expect(result?.laterFont).toBeDefined();
+        const output = serialize(document);
+        expect(output).toContain(later);
+        expect(output).toContain(`src:url("/_astro/fonts/${result?.laterFont?.filename}")`);
+        expect(output).not.toContain(`href="/_astro/fonts/${result?.laterFont?.filename}"`);
+        expect(output).toContain("unicode-range:U+4E00-4E8B");
+        expect(output).toContain(`href="/_astro/fonts/${result?.filename}"`);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});

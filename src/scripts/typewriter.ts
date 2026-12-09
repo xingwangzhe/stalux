@@ -21,8 +21,9 @@ export function createTypewriter(messages: string[], render: (frame: TypewriterF
         segmenter ? Array.from(segmenter.segment(text), (item) => item.segment) : Array.from(text),
     );
     let index = 0;
-    let count = 0;
-    let phase: Phase = "typing";
+    // SSR already displays the full first sentence. Keep it through hydration.
+    let count = chars[0]?.length ?? 0;
+    let phase: Phase = "holding";
     let active = false;
     let started = false;
     let reduced = false;

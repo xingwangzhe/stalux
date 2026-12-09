@@ -150,6 +150,42 @@ describe("card cover output", () => {
         for (const entry of images) expect(entry.node.attrs[0]?.value).not.toContain(COVER_DIR);
     });
 
+    it("only rewrites a large static local avatar and keeps its lazy placeholder", async () => {
+        const icon = (src: string) => {
+            const result = image("data:image/gif;base64,placeholder", false);
+            result.attributes.set("data-src", src);
+            result.attributes.set("data-stalux-link-icon", "");
+            result.node.attrs.push({ name: "data-src", value: src });
+            return result;
+        };
+        writeFileSync(path.join(outDir, "images", "big.webp"), Buffer.alloc(50_000));
+        writeFileSync(path.join(outDir, "images", "anim.webp"), Buffer.alloc(50_000, 1));
+        const sharp = encoder();
+        const factory = (bytes: Buffer) => ({
+            ...sharp.factory(),
+            metadata: async () => ({ width: 840, pages: bytes[0] ? 2 : 1 }),
+        });
+        const srcs = [
+            "/images/big.webp",
+            "/images/anim.webp",
+            "/images/cover.png",
+            "https://example.com/a.png",
+        ];
+        const images = srcs.map(icon);
+        expect(
+            await upgradeCoverImages(images, { outDir, cacheDir, sharp: factory as never }),
+        ).toBe(1);
+        expect(sharp.resize).toHaveBeenCalledExactlyOnceWith({
+            width: 240,
+            height: 240,
+            fit: "inside",
+            withoutEnlargement: true,
+        });
+        expect(images[0]?.node.attrs[0]?.value).toBe("data:image/gif;base64,placeholder");
+        expect(images[0]?.node.attrs[1]?.value).toMatch(/^\/stalux-covers\/[a-f0-9]{16}\.webp$/u);
+        expect(images.slice(1).map((item) => item.node.attrs[1]?.value)).toEqual(srcs.slice(1));
+    });
+
     it("serves explicitly provided local snapshots without fetching external images", async () => {
         const remote = "https://cdn.example.com/cover.png";
         const mirror = coverMirrorPath(remote);

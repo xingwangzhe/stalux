@@ -110,7 +110,7 @@ The detailed documentation is currently maintained in Chinese.
 | [Fonts](./docs/FONTS.md) | Per-page CJK subsets, caches, font licenses |
 | [Search](./docs/SEARCH.md) | `orama` settings, PT15 index, `searchKeywords` and migration |
 | [Analytics](./docs/ANALYTICS.md) | Google Analytics, Clarity, Umami, Vercount |
-| [Performance](./docs/PERFORMANCE.md) | Visibility-based loading, first-screen CSS, route preload, backgrounds |
+| [Performance](./docs/PERFORMANCE.md) | Visibility-based loading, first-screen CSS, route preload, responsive backgrounds and Lighthouse checks |
 | [Deployment](./docs/DEPLOYMENT.md) | Static build, EdgeOne, caches, output checks |
 | [WebMCP](./docs/WEBMCP.md) | In-page AI tools, data sources, enable/disable, polyfill |
 | [Social cards](./docs/SOCIAL-CARDS.md) | Author avatar and per-post `og:image` override |

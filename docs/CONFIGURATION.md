@@ -98,6 +98,8 @@ site: {
 
 设计检查分别参考 WCAG 2.2 的[文本对比度](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)、[非文本对比度](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)和[颜色不能是唯一线索](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html)。普通字号按 4.5:1，识别控件所需的状态标记按 3:1；不是只比较强调色与纯黑。若自行覆写背景或 CSS，应重新检查实际叠色。
 
+内置背景会按视口选择移动版或桌面版，不需要修改配置。通过 CSS 变量 `--stalux-bg-image` 提供的自定义背景优先，详见[背景资源](./PERFORMANCE.md#背景资源)。
+
 ## 作者：`settings.author`
 
 ```ts title="stalux.config.ts · settings"
@@ -124,7 +126,7 @@ typetexts: {
 },
 ```
 
-默认输入 100ms / 字素、删除 33ms / 字素，完整文字停留 1500ms、清空后等待 500ms。行为细节见 [功能行为](./FEATURES.md#首页打字机)。
+第一句随 HTML 完整渲染，先停留再开始动效。默认输入 100ms / 字素、删除 33ms / 字素，完整文字停留 1500ms、清空后等待 500ms。行为细节见 [功能行为](./FEATURES.md#首页打字机)。
 
 ## 评论：`settings.comment`
 
@@ -227,6 +229,8 @@ site: {
 | `settings["media-links"]` | 首页与页脚的社交图标，支持 `simple-icons` 名称 |
 
 页脚徽章在构建期输出为带内容哈希的独立 SVG；自定义组件传入且不在 `settings.footer` 中的徽章保留 Data URL 支持。
+
+友链的 `icon` / `avatar` 设置无需迁移。较大的同站静态头像会自动生成较小的 WebP；远程地址和动画原样保留。参见[响应式图片与外链封面](./PERFORMANCE.md#响应式图片与外链封面)。
 
 ## 组件覆盖
 

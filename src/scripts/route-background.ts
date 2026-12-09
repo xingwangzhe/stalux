@@ -1,15 +1,17 @@
 const PATTERN_COUNT = 42;
 const FADE_DURATION_MS = 300;
+const MOBILE_BACKGROUND = "(max-width: 600px) and (max-height: 950px)";
 
 function pickPattern(style: CSSStyleDeclaration): string | undefined {
     if (style.getPropertyValue("--stalux-bg-image").trim()) return;
-    const pattern = /\/background\/pattern-(?<index>\d+)\.min\.dark\.webp"\)$/u.exec(
+    const pattern = /\/background\/pattern-(?<index>\d+)\.min\.dark(?:\.mobile)?\.webp"\)$/u.exec(
         style.backgroundImage,
     )?.groups?.index;
     if (!pattern) return;
     const offset = 1 + Math.floor(Math.random() * (PATTERN_COUNT - 1));
     const index = ((Number(pattern) - 1 + offset) % PATTERN_COUNT) + 1;
-    return `/background/pattern-${index}.min.dark.webp`;
+    const size = window.matchMedia(MOBILE_BACKGROUND).matches ? ".mobile" : "";
+    return `/background/pattern-${index}.min.dark${size}.webp`;
 }
 
 export function installRouteBackground(): (() => void) | undefined {
@@ -30,6 +32,7 @@ export function installRouteBackground(): (() => void) | undefined {
         const url = pickPattern(getComputedStyle(background));
         if (!url) return;
         const image = new Image();
+        image.fetchPriority = "low";
         image.src = url;
         try {
             await image.decode();

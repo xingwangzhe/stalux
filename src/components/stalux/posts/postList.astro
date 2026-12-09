@@ -22,9 +22,40 @@ const timezone = posts.length ? getSiteData(await getCollection("config")).timez
 >
     <ul class="post-list" data-stalux-reveal>
         {posts.map((post, index) => (
-            <li data-stalux-reveal-item>
+            <li
+                data-stalux-reveal-item
+                data-stalux-offscreen-card={
+                    posts.length >= 24 && index >= 6 && index < posts.length - 3
+                        ? post.data.cover
+                            ? "cover"
+                            : "text"
+                        : undefined
+                }
+            >
                 <PostCard post={post} priority={index === 0} timezone={timezone} />
             </li>
         ))}
     </ul>
 </section>
+
+<style>
+/* Single-column taxonomy pages can defer layout of long lists without hiding
+   content, removing navigation targets, or changing desktop flex alignment.
+   Keep the last three cards laid out so their controls and the footer never
+   share a temporary placeholder boundary. */
+@media screen and (max-width: 600px) {
+    [data-stalux-offscreen-card] {
+        content-visibility: auto;
+        contain-intrinsic-block-size: auto 20rem;
+        overflow-clip-margin: 1rem;
+    }
+
+    [data-stalux-offscreen-card="cover"] {
+        contain-intrinsic-block-size: auto calc(20rem + 180px);
+    }
+
+    [data-stalux-offscreen-card]:focus-within {
+        content-visibility: visible;
+    }
+}
+</style>

@@ -20,6 +20,10 @@ for (const name of [
         .flatten({ background: "#202020" })
         .webp({ quality: 72, effort: 6 })
         .toFile(path.join(outputDir, name.replace(/\.svg$/u, ".dark.webp")));
+    await sharp(path.join(outputDir, name.replace(/\.svg$/u, ".dark.webp")))
+        .resize({ height: 1720, withoutEnlargement: true })
+        .webp({ quality: 80, effort: 6 })
+        .toFile(path.join(outputDir, name.replace(/\.svg$/u, ".dark.mobile.webp")));
     count++;
 }
-console.log(`Generated ${count} dark background companions.`);
+console.log(`Generated ${count} desktop backgrounds and their mobile variants.`);

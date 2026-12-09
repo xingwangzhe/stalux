@@ -52,6 +52,7 @@ const archiveYears = [...archivesByYearMonth.entries()]
             .sort(([left], [right]) => right - left)
             .map(([month, monthPosts]) => ({ month, posts: monthPosts })),
     }));
+let archiveItemIndex = 0;
 ---
 
 <section class="stalux-archive-container" data-stalux-motion-content data-stalux-motion-stage>
@@ -85,6 +86,9 @@ const archiveYears = [...archivesByYearMonth.entries()]
                                         <li
                                             class="stalux-archive-post-item"
                                             data-stalux-reveal-item
+                                            data-stalux-font-later={
+                                                archiveItemIndex++ >= 24 ? "" : undefined
+                                            }
                                         >
                                             <time
                                                 class="stalux-archive-post-date"

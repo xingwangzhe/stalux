@@ -13,7 +13,7 @@ export function coverMirrorPath(src: string): string | undefined {
         const key = new Bun.CryptoHasher("sha256").update(url.href).digest("hex");
         return `/${COVER_MIRROR_DIR}/${key}.webp`;
     } catch {
-        return;
+        return undefined;
     }
 }
 
@@ -29,6 +29,9 @@ const CONVERTIBLE = /\.(?:png|jpe?g|avif|tiff?|bmp|webp)$/iu;
 const WEBP_CARD_WIDTH = 768;
 const WEBP_CARD_QUALITY = 78;
 const WEBP_MIN_BYTES = 48 * 1024;
+const LINK_ICON_PIXELS = 240; // 80 CSS px at 3x density
+const LINK_ICON_QUALITY = 82;
+const LINK_ICON_MIN_BYTES = 8 * 1024;
 
 interface SharpPipeline {
     metadata(): Promise<{ width?: number; pages?: number }>;
@@ -81,7 +84,7 @@ const digest = (parts: readonly (string | Buffer | Uint8Array)[]): string => {
 };
 
 /**
- * Rewrites a marked card cover to a generated WebP.
+ * Rewrites marked card covers and oversized local friend-link icons to WebP.
  *
  * The name is content-addressed, so an unchanged cover keeps the same URL across
  * builds and stays cacheable at the CDN, while an edited one gets a new name
@@ -98,12 +101,15 @@ export async function upgradeCoverImages(
     const cacheDir = path.join(context.cacheDir, RECIPE);
     let converted = 0;
     for (const image of images) {
-        if (!image.attributes.has("data-stalux-cover")) continue;
-        const src = image.attributes.get("src");
+        const linkIcon = image.attributes.has("data-stalux-link-icon");
+        if (!(linkIcon || image.attributes.has("data-stalux-cover"))) continue;
+        const sourceAttribute = linkIcon ? "data-src" : "src";
+        const src = image.attributes.get(sourceAttribute);
         if (!src) continue;
-        const original = image.node.attrs.find((entry) => entry.name === "src");
+        const original = image.node.attrs.find((entry) => entry.name === sourceAttribute);
         if (!original) continue;
         if (src.startsWith("https://")) {
+            if (linkIcon) continue;
             const mirror = coverMirrorPath(src);
             if (!mirror) continue;
             const source = path.resolve(root, `.${mirror}`);
@@ -131,10 +137,11 @@ export async function upgradeCoverImages(
         const source = path.resolve(root, `.${pathname}`);
         if (!source.startsWith(`${root}${path.sep}`)) continue;
         context.dependencies?.add(source);
-        let conversion = context.conversions?.get(source);
+        const conversionKey = linkIcon ? `icon:${source}` : source;
+        let conversion = context.conversions?.get(conversionKey);
         if (!conversion) {
-            conversion = encodeCover(source, pathname, cacheDir, context);
-            context.conversions?.set(source, conversion);
+            conversion = encodeCover(source, pathname, cacheDir, context, linkIcon);
+            context.conversions?.set(conversionKey, conversion);
         }
         const variant = await conversion;
         if (!variant) continue;
@@ -202,7 +209,7 @@ async function cacheCoverMirror(
         return { filename };
     } catch {
         // Snapshots are optional. A missing or unreadable one keeps the original URL.
-        return;
+        return undefined;
     }
 }
 
@@ -211,11 +218,12 @@ async function encodeCover(
     pathname: string,
     cacheDir: string,
     context: CoverContext,
+    linkIcon = false,
 ): Promise<CoverVariant | undefined> {
     const webp = /\.webp$/iu.test(pathname);
     const input = Bun.file(source);
     if (!(await input.exists())) return;
-    if (webp && input.size < WEBP_MIN_BYTES) return;
+    if (linkIcon ? input.size < LINK_ICON_MIN_BYTES : webp && input.size < WEBP_MIN_BYTES) return;
 
     let bytes: Buffer;
     try {
@@ -223,9 +231,15 @@ async function encodeCover(
     } catch {
         return;
     }
-    const width = webp ? WEBP_CARD_WIDTH : MAX_WIDTH;
-    const quality = webp ? WEBP_CARD_QUALITY : QUALITY;
-    const hash = digest([RECIPE, "webp", String(width), String(quality), bytes]);
+    const width = linkIcon ? LINK_ICON_PIXELS : webp ? WEBP_CARD_WIDTH : MAX_WIDTH;
+    const quality = linkIcon ? LINK_ICON_QUALITY : webp ? WEBP_CARD_QUALITY : QUALITY;
+    const hash = digest([
+        RECIPE,
+        linkIcon ? "link-icon" : "webp",
+        String(width),
+        String(quality),
+        bytes,
+    ]);
     const filename = `${hash.slice(0, 16)}.webp`;
     const cached = path.join(cacheDir, filename);
     try {
@@ -233,24 +247,29 @@ async function encodeCover(
         if (exists && !webp) return { filename };
         const pipeline = context.sharp(bytes);
         let originalWidth: number | undefined;
-        if (webp) {
+        if (linkIcon && ((await pipeline.metadata()).pages ?? 1) > 1) return;
+        if (webp && !linkIcon) {
             const metadata = await pipeline.metadata();
             if (!metadata.width || metadata.width <= width || (metadata.pages ?? 1) > 1) return;
             originalWidth = metadata.width;
         }
         if (!exists) {
             const encoded = await pipeline
-                .resize({ width, withoutEnlargement: true })
+                .resize(
+                    linkIcon
+                        ? { width, height: width, fit: "inside", withoutEnlargement: true }
+                        : { width, withoutEnlargement: true },
+                )
                 .webp({ quality, effort: 5 })
                 .toBuffer();
-            if (webp && encoded.length >= bytes.length) return;
+            if ((webp || linkIcon) && encoded.length >= bytes.length) return;
             await Bun.write(cached, encoded);
         }
         return originalWidth === undefined ? { filename } : { filename, originalWidth };
     } catch (error) {
         // One malformed source must not fail the page it appears on.
         context.logger?.warn(`封面转 WebP 失败（${pathname}）：${String(error)}`);
-        return;
+        return undefined;
     }
 }
 

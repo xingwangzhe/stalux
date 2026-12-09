@@ -19,10 +19,6 @@ describe("typewriter state machine", () => {
     it("types, holds, deletes, waits and loops in configuration order", () => {
         const { controller, frame } = engine();
         controller.setActive(true);
-        expect(frame()).toEqual({ text: "", state: "typing" });
-        vi.advanceTimersByTime(100);
-        expect(frame()?.text).toBe("A");
-        vi.advanceTimersByTime(100);
         expect(frame()).toEqual({ text: "AB", state: "holding" });
         vi.advanceTimersByTime(1499);
         expect(frame()?.text).toBe("AB");
@@ -41,7 +37,7 @@ describe("typewriter state machine", () => {
     it("loops a single message", () => {
         const { controller, frame } = engine(["X"]);
         controller.setActive(true);
-        vi.advanceTimersByTime(100 + 1500 + 500);
+        vi.advanceTimersByTime(1500 + 500);
         expect(frame()).toEqual({ text: "X", state: "holding" });
         controller.dispose();
     });
@@ -71,7 +67,7 @@ describe("typewriter state machine", () => {
     it("types whole graphemes including emoji and combining marks", () => {
         const { controller, frame } = engine(["中👨‍👩‍👧‍👦e\u0301"]);
         controller.setActive(true);
-        vi.advanceTimersByTime(200);
+        vi.advanceTimersByTime(1500 + 33 + 33 + 500 + 100);
         expect(frame()?.text).toBe("中👨‍👩‍👧‍👦");
         vi.advanceTimersByTime(100);
         expect(frame()).toEqual({ text: "中👨‍👩‍👧‍👦e\u0301", state: "holding" });
@@ -87,7 +83,7 @@ describe("typewriter state machine", () => {
         controller.dispose();
     });
 
-    it.each([100, 200, 1700, 1733])(
+    it.each([100, 1500, 1533, 2533])(
         "resumes its current phase after pausing at %i ms",
         (elapsed) => {
             const { controller, frame } = engine();
@@ -195,7 +191,8 @@ describe("typewriter page integration", () => {
         expect(outputs[0]?.textContent).toBe("static first sentence");
         expect(vi.getTimerCount()).toBe(0);
         visible(0, true);
-        vi.advanceTimersByTime(100);
+        expect(outputs[0]?.textContent).toBe("AB");
+        vi.advanceTimersByTime(1500);
         expect(outputs[0]?.textContent).toBe("A");
         doc.hidden = true;
         doc.dispatchEvent(new Event("visibilitychange"));
@@ -204,8 +201,8 @@ describe("typewriter page integration", () => {
         expect(outputs[0]?.textContent).toBe("A");
         doc.hidden = false;
         doc.dispatchEvent(new Event("visibilitychange"));
-        vi.advanceTimersByTime(100);
-        expect(outputs[0]?.textContent).toBe("AB");
+        vi.advanceTimersByTime(33 + 500);
+        expect(outputs[0]?.textContent).toBe("C");
         visible(0, false);
         expect(vi.getTimerCount()).toBe(0);
         media.matches = true;

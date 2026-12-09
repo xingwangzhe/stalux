@@ -18,6 +18,7 @@ import { findHtmlImages } from "./html-images";
 import { createHtmlMutationEmitter } from "./html-output";
 import { promoteCodeStyles } from "./html-styles";
 import { type ImageDimensions, updateLocalImageDimensions } from "./image-dimensions";
+import { combineMermaidStyles } from "./mermaid-styles";
 import { containMermaidSvgs } from "./offscreen-layout";
 import { createPageOutputCache } from "./page-output-cache";
 import { createParsedPageCache } from "./parsed-page-cache";
@@ -109,6 +110,7 @@ export async function optimizeStaticOutput({
                 "internal/html-styles.ts",
                 "internal/route-hrefs.ts",
                 "internal/offscreen-layout.ts",
+                "internal/mermaid-styles.ts",
                 "internal/post-cover.ts",
                 "internal/page-output-cache.ts",
                 "internal/parsed-page-cache.ts",
@@ -154,6 +156,8 @@ export async function optimizeStaticOutput({
         if (cached) {
             if (cached.font && pageFontData) {
                 await emitFont(cached.font.filename, cached.font.sourcePath);
+                if (cached.laterFont)
+                    await emitFont(cached.laterFont.filename, cached.laterFont.sourcePath);
                 pageFontPages++;
             }
             if (cached.html !== before) {
@@ -164,12 +168,14 @@ export async function optimizeStaticOutput({
             return;
         }
         let cachedFont: { filename: string; sourcePath: string } | undefined;
+        let laterFont: typeof cachedFont;
         const dependencies = new Set<string>();
         const document = parsed?.document ?? parse(before, { sourceCodeLocationInfo: true });
         if (parsed) reusedParses++;
         const emitHtml = createHtmlMutationEmitter(before, document, siteOrigin, trailingSlash);
         promoteCodeStyles(document);
         containMermaidSvgs(document);
+        combineMermaidStyles(document);
         // Fresh Astro output has no injected font markup. Restored
         // HTML can contain it, so only walk when a marker is present.
         if (/data-stalux-(?:page-font|shared-font-preload)/iu.test(before)) {
@@ -249,6 +255,8 @@ export async function optimizeStaticOutput({
                     sourcePath: pageFont.sourcePath,
                 };
                 await emitFont(pageFont.filename, pageFont.sourcePath);
+                laterFont = pageFont.laterFont;
+                if (laterFont) await emitFont(laterFont.filename, laterFont.sourcePath);
             }
         }
         const after = emitHtml(priorityImage);
@@ -262,6 +270,7 @@ export async function optimizeStaticOutput({
             {
                 html: after,
                 font: cachedFont,
+                laterFont,
             },
             [...dependencies],
         );

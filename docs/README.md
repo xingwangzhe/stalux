@@ -13,7 +13,7 @@ README 只保留主题介绍、安装、使用和部署入口，细节都收在�
 | [搜索](./SEARCH.md) | Orama、CJK 混合索引、`searchKeywords`、降级行为 |
 | [统计](./ANALYTICS.md) | Google Analytics、Clarity、Umami、Vercount 配置与注意事项 |
 | [部署](./DEPLOYMENT.md) | 静态构建、EdgeOne、缓存目录、构建产物 |
-| [性能与加载](./PERFORMANCE.md) | 按可见性加载、首屏 CSS、预加载、背景图、现代 JavaScript |
+| [性能与加载](./PERFORMANCE.md) | 按可见性加载、首屏 CSS、预加载、响应式背景、现代 JavaScript、逐路由 Lighthouse 验收 |
 | [文章分享卡片](./SOCIAL-CARDS.md) | 头像默认图与文章 `og:image` 覆盖 |
 | [WebMCP](./WEBMCP.md) | 页面内 AI 工具、数据源、启停、polyfill |
 | [组件覆盖](./COMPONENTS.md) | Starlight 风格的组件覆盖系统 |

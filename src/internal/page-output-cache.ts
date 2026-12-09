@@ -1,8 +1,14 @@
 import path from "node:path";
 
+export interface CachedFontAsset {
+    filename: string;
+    sourcePath: string;
+}
+
 export interface CachedPageOutput {
     html: string;
-    font?: { filename: string; sourcePath: string } | undefined;
+    font?: CachedFontAsset | undefined;
+    laterFont?: CachedFontAsset | undefined;
 }
 
 const digest = (value: string | Uint8Array) =>
@@ -57,14 +63,16 @@ export async function createPageOutputCache(
                 for (const [asset, expected] of record.assets) {
                     if ((await assetDigest(asset)) !== expected) return undefined;
                 }
-                if (
-                    record.font &&
-                    (!/^page-[a-f\d]+\.woff2$/u.test(record.font.filename) ||
-                        typeof record.font.sourcePath !== "string" ||
-                        !(await Bun.file(record.font.sourcePath).exists()))
-                )
-                    return undefined;
-                return { html: record.html, font: record.font };
+                for (const font of [record.font, record.laterFont]) {
+                    if (
+                        font &&
+                        (!/^page-[a-f\d]+\.woff2$/u.test(font.filename) ||
+                            typeof font.sourcePath !== "string" ||
+                            !(await Bun.file(font.sourcePath).exists()))
+                    )
+                        return undefined;
+                }
+                return { html: record.html, font: record.font, laterFont: record.laterFont };
             } catch {
                 // Missing, truncated, or invalid cache entries are rebuilt from source.
                 return undefined;

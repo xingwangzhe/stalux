@@ -132,6 +132,7 @@ export interface PageFontSubset {
     sourcePath: string;
     cacheHit: boolean;
     glyphCount: number;
+    laterFont?: { filename: string; sourcePath: string };
 }
 
 export type SharedFontGroup = "header" | "footer";
@@ -263,7 +264,12 @@ function addGlyphs(text: string, output: Set<string>): void {
         if (!(output.has(char) || CONTROL_CHARACTER.test(char))) output.add(char);
 }
 
-function collectBodyText(node: HtmlNode, output: Set<string>, skipSharedComponents = false): void {
+function collectBodyText(
+    node: HtmlNode,
+    output: Set<string>,
+    skipSharedComponents = false,
+    laterGlyphs?: Set<string>,
+): void {
     if (node.nodeName === "#text" && "value" in node) {
         addGlyphs(node.value, output);
         return;
@@ -282,9 +288,14 @@ function collectBodyText(node: HtmlNode, output: Set<string>, skipSharedComponen
             return;
         }
         if (node.attrs.length > 0 && isHiddenElement(node.attrs)) return;
+        if (laterGlyphs && node.attrs.some(({ name }) => name === "data-stalux-font-later")) {
+            collectBodyText(node, laterGlyphs, skipSharedComponents);
+            return;
+        }
     }
 
-    for (const child of node.childNodes) collectBodyText(child, output, skipSharedComponents);
+    for (const child of node.childNodes)
+        collectBodyText(child, output, skipSharedComponents, laterGlyphs);
 }
 
 /** Collect common shell glyphs separately so every page can reuse the same files. */
@@ -420,7 +431,7 @@ export function sharedFontCacheKey(subsets: readonly SharedFontSubset[]): string
     return subsets.map(({ group, chars }) => `${group}:${chars.join("")}`).join("\0");
 }
 
-function formatUnicodeRange(chars: string[]): string {
+function formatUnicodeRange(chars: readonly string[]): string {
     const ranges: Array<[number, number]> = [];
     // preparePageFont already sorts the unique glyphs by code point.
     for (const char of chars) {
@@ -482,6 +493,7 @@ function preparePageFont(
     extraChars: string,
     document: DefaultTreeAdapterMap["document"],
     excludedChars: ReadonlySet<string> = new Set(),
+    splitLater = false,
 ) {
     const body = findBody(document);
     if (!body) return;
@@ -492,7 +504,17 @@ function preparePageFont(
     addGlyphs(linkedStylesheetText, glyphs);
     const styles = collectInlineStyles(document).map((node) => ({ node, text: styleText(node) }));
     for (const { text } of styles) addGlyphs(cssGeneratedText(text), glyphs);
-    collectBodyText(body, glyphs, true);
+    const later = splitLater ? new Set<string>() : undefined;
+    collectBodyText(body, glyphs, true, later);
+    if (later) {
+        for (const char of later) {
+            if (glyphs.has(char) || excludedChars.has(char)) later.delete(char);
+        }
+        if (later.size < 128) {
+            for (const char of later) glyphs.add(char);
+            later.clear();
+        }
+    }
     for (const char of excludedChars) glyphs.delete(char);
     // Keep runtime digits available even when the shell subset does not contain them.
     addGlyphs(RESERVED_GLYPHS, glyphs);
@@ -506,7 +528,14 @@ function preparePageFont(
         prepared = new FontSubsetter(fontBuffer);
         preparedFonts.set(fontBuffer, prepared);
     }
-    return { chars, prepared, styles };
+    return {
+        chars,
+        prepared,
+        styles,
+        laterChars: later
+            ? [...later].sort((a, b) => (a.codePointAt(0) as number) - (b.codePointAt(0) as number))
+            : [],
+    };
 }
 
 function renderPageFont(
@@ -516,6 +545,7 @@ function renderPageFont(
     result: { hash: string; path: string; cacheHit: boolean },
     sharedFonts: readonly SharedFontSubset[],
     prioritizeCover = false,
+    laterFont?: { filename: string; sourcePath: string; chars: readonly string[] },
 ): Omit<PageFontSubset, "html"> {
     const filename = `page-${result.hash}.woff2`;
 
@@ -543,7 +573,10 @@ function renderPageFont(
                 `@font-face{font-family:"${family}";src:url("${publicUrlPrefix}${filename}") format("woff2");font-style:normal;font-weight:100 900;font-display:swap;unicode-range:${formatUnicodeRange(sharedChars)}}`,
         )
         .join("");
-    const css = `${sharedFaces}@font-face{font-family:"LXGW WenKai-Page Subset";src:url("${rel}") format("woff2");font-style:normal;font-weight:100 900;font-display:swap;unicode-range:${formatUnicodeRange(chars)}}:root{--font-body:${pageFontStack};--font-code:${codeStack}}body{font-family:var(--font-body),${fallbackStack}}`;
+    const laterFace = laterFont
+        ? `@font-face{font-family:"LXGW WenKai-Page Subset";src:url("${publicUrlPrefix}${laterFont.filename}") format("woff2");font-style:normal;font-weight:100 900;font-display:swap;unicode-range:${formatUnicodeRange(laterFont.chars)}}`
+        : "";
+    const css = `${sharedFaces}${laterFace}@font-face{font-family:"LXGW WenKai-Page Subset";src:url("${rel}") format("woff2");font-style:normal;font-weight:100 900;font-display:swap;unicode-range:${formatUnicodeRange(chars)}}:root{--font-body:${pageFontStack};--font-code:${codeStack}}body{font-family:var(--font-body),${fallbackStack}}`;
     for (const { node: style } of styles) {
         for (const node of style.childNodes) {
             if (node.nodeName !== "#text" || !("value" in node)) continue;
@@ -658,9 +691,28 @@ export async function writePageFontSubsetIntoDocumentAsync(
     prioritizeCover = false,
 ): Promise<Omit<PageFontSubset, "html"> | undefined> {
     const sharedChars = new Set(sharedFonts.flatMap(({ chars }) => chars));
-    const input = preparePageFont(fontBuffer, linkedStylesheetText, "", document, sharedChars);
+    const input = preparePageFont(
+        fontBuffer,
+        linkedStylesheetText,
+        "",
+        document,
+        sharedChars,
+        true,
+    );
     if (!input) return undefined;
-    const result = await input.prepared.subsetAsync(input.chars.join(""), cacheDir);
+    const [result, laterResult] = await Promise.all([
+        input.prepared.subsetAsync(input.chars.join(""), cacheDir),
+        input.laterChars.length
+            ? input.prepared.subsetAsync(input.laterChars.join(""), cacheDir)
+            : undefined,
+    ]);
+    const laterFont = laterResult
+        ? {
+              filename: `page-${laterResult.hash}.woff2`,
+              sourcePath: laterResult.path,
+              chars: input.laterChars,
+          }
+        : undefined;
     const rendered = renderPageFont(
         document,
         publicUrlPrefix,
@@ -668,12 +720,16 @@ export async function writePageFontSubsetIntoDocumentAsync(
         result,
         sharedFonts,
         prioritizeCover,
+        laterFont,
     );
     return {
         filename: rendered.filename,
         sourcePath: rendered.sourcePath,
         cacheHit: rendered.cacheHit,
-        glyphCount: rendered.glyphCount,
+        glyphCount: rendered.glyphCount + input.laterChars.length,
+        ...(laterFont
+            ? { laterFont: { filename: laterFont.filename, sourcePath: laterFont.sourcePath } }
+            : {}),
     };
 }
 
