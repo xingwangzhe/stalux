@@ -149,18 +149,6 @@ function highlight(text: string, terms: string[]): string {
     return html + escapeHtml(text.slice(cursor));
 }
 
-function excerpt(content: string, description: string, terms: string[]) {
-    const normalized = content.toLowerCase();
-    const position = terms
-        .map((term) => normalized.indexOf(term))
-        .filter((index) => index >= 0)
-        .sort((a, b) => a - b)[0];
-    if (position === undefined) return highlight(description || content.slice(0, 200), terms);
-    const start = Math.max(0, position - 45);
-    const end = Math.min(content.length, start + 200);
-    return `${start ? "…" : ""}${highlight(content.slice(start, end), terms)}${end < content.length ? "…" : ""}`;
-}
-
 async function loadSearchUi(clockIcon: string) {
     const engine = createOramaSearch(import.meta.env.BASE_URL);
     const [component, { default: stylesheet }] = await Promise.all([
@@ -177,7 +165,7 @@ async function loadSearchUi(clockIcon: string) {
     const client = {
         async search({ term = "" }: { term?: string }) {
             const { terms } = searchInput(term);
-            const hits = await engine.search(term);
+            const hits = await engine.searchPreview(term);
             return {
                 count: hits.length,
                 hits: hits.map((hit) => {
@@ -203,7 +191,7 @@ async function loadSearchUi(clockIcon: string) {
                             ...record,
                             title: `<span style="white-space:normal">${highlight(record.title, terms)}</span>`,
                             description:
-                                `<span style="white-space:normal">${excerpt(record.content, record.description, terms)}</span>` +
+                                `<span style="white-space:normal">${highlight(record.excerpt, terms)}</span>` +
                                 (metadata
                                     ? `<template data-stalux-search-metadata><div data-stalux-search-actions style="display:flex;flex-wrap:wrap;gap:.375rem;white-space:normal;margin:0 .75rem .65rem 2.75rem;font-size:.9375rem;line-height:1.4">${metadata}</div></template>`
                                     : ""),

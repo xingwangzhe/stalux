@@ -6,15 +6,18 @@ let engine: ReturnType<typeof createOramaEngine> | undefined;
 globalThis.addEventListener("message", async ({ data }: MessageEvent<OramaRequest>) => {
     const { id } = data;
     try {
-        let hits: OramaResponse["hits"];
+        let response: OramaResponse = { id };
         if (data.type === "init") {
             engine = createOramaEngine(data.base, undefined, data.mode);
             await engine.ready();
         } else {
             if (!engine) throw new Error("Orama worker is not initialized");
-            hits = await engine.search(data.query, data.language, data.post);
+            response =
+                data.type === "preview"
+                    ? { id, previews: await engine.searchPreview(data.query, data.language) }
+                    : { id, hits: await engine.search(data.query, data.language, data.post) };
         }
-        globalThis.postMessage({ id, hits } satisfies OramaResponse);
+        globalThis.postMessage(response);
     } catch (error) {
         globalThis.postMessage({
             id,

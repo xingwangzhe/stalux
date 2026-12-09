@@ -1,13 +1,15 @@
 import type { OramaLoadMode } from "../utils/orama-artifact";
-import type { OramaFetch, OramaHit } from "./orama-engine";
+import type { OramaFetch, OramaHit, OramaPreviewHit } from "./orama-engine";
 
 type OramaCommand =
     | { type: "init"; base: string; mode: OramaLoadMode }
-    | { type: "search"; query: string; language: string; post: string | undefined };
+    | { type: "search"; query: string; language: string; post: string | undefined }
+    | { type: "preview"; query: string; language: string };
 export type OramaRequest = OramaCommand & { id: number };
 export interface OramaResponse {
     id: number;
     hits?: OramaHit[] | undefined;
+    previews?: OramaPreviewHit[] | undefined;
     error?: string;
 }
 
@@ -53,7 +55,10 @@ function connectWorker(onClose: () => void) {
     };
 }
 
-type Engine = Pick<ReturnType<typeof import("./orama-engine").createOramaEngine>, "search">;
+type Engine = Pick<
+    ReturnType<typeof import("./orama-engine").createOramaEngine>,
+    "search" | "searchPreview"
+>;
 
 export function chooseOramaMode(
     coarsePointer: boolean,
@@ -100,6 +105,10 @@ function createClient(
                 const response = await worker.send({ type: "search", query, language, post });
                 return response.hits ?? [];
             },
+            async searchPreview(query, language) {
+                const response = await worker.send({ type: "preview", query, language });
+                return response.previews ?? [];
+            },
         };
     }
     function index() {
@@ -112,6 +121,10 @@ function createClient(
     return {
         async ready() {
             await index();
+        },
+        async searchPreview(query: string) {
+            const engine = await index();
+            return engine.searchPreview(query, pageLanguage());
         },
         async search(query: string, post?: string) {
             const engine = await index();

@@ -72,3 +72,37 @@ it("loads the prebuilt artifact for the fast path and preserves the same hits", 
     expect(hit?.document).toMatchObject(documents[0]!);
     expect(fetcher.mock.calls).toEqual([["/orama/index.bin"]]);
 });
+
+it("keeps search order and snippets while keeping long bodies in the worker for the modal", async () => {
+    const docs = [2, 1].map((published) => ({
+        url: `/posts/search-${published}/`,
+        post: `search-${published}`,
+        language: "zh-cn",
+        title: `全文位置 ${published}`,
+        description: "",
+        keywords: "",
+        content: `${"甲".repeat(260)}匹配关键词${"乙".repeat(350)}`,
+        published,
+        publishedDate: "2026-12-09",
+        category: "测试",
+        tags: ["测试"],
+    }));
+    const client = createOramaSearch(
+        "/",
+        async () => new Response(createOramaIndex(docs, true)),
+        () => "zh-cn",
+    );
+    const previews = await client.searchPreview('"匹配关键词"');
+    const full = await client.search('"匹配关键词"');
+    expect(previews.map(({ id, score }) => [id, score])).toEqual(
+        full.map(({ id, score }) => [id, score]),
+    );
+    expect(previews).toHaveLength(2);
+    for (const { document } of previews) {
+        expect(document).not.toHaveProperty("content");
+        expect(document).not.toHaveProperty("embedding");
+        expect(document.excerpt).toBe(`…${"甲".repeat(45)}匹配关键词${"乙".repeat(150)}…`);
+        expect(document.tags).toEqual(["测试"]);
+    }
+    expect(full[0]?.document.content).toBe(docs[0]?.content);
+});
