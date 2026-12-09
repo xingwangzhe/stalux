@@ -106,3 +106,18 @@ Matching consecutive Mermaid stylesheets in the same document share one set
 of rules. Only the generated root ID selectors change. Each SVG keeps its
 original ID, labels, links, resources, geometry, and accessible name. Styles
 with different rules or intervening stylesheets are left alone.
+
+Long articles keep the title, metadata, outline, and first twelve rendered
+content blocks in the eager WenKai subset. When at least 128 glyphs only
+occur later, a separate face covers the remainder. Both faces are the same
+typeface and their glyph ranges are disjoint. Short articles keep a single
+file. All text remains in the HTML, including captions and code samples.
+
+The home page's latest-post list uses local UI fonts. Adding titles does
+not add their glyphs to the downloadable WenKai font. The site description
+remains metadata rather than visible home content.
+
+Generated Mermaid diagrams with a single, fluid SVG and a matching pixel cap
+reserve their exact viewBox ratio on an HTML box. This lets the browser defer
+the entire offscreen SVG subtree without using an estimated height. Diagrams
+with custom dimensions keep normal rendering. Printing always expands the box.

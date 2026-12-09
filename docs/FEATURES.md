@@ -144,3 +144,8 @@ Waline 在接近视口时加载，在 Astro 换页前销毁，在新页面重新
 | 文章 Markdown 导出 | [配置说明](./CONFIGURATION.md#llm-推广与-markdown-导出promoteyml) |
 | 文章分享卡片 | [文章分享卡片](./SOCIAL-CARDS.md) |
 | CJK 全文搜索 | [搜索](./SEARCH.md) |
+
+The home page retains its original profile and shows four recent articles
+in a small list below the original home section. Long inline formulas
+scroll in place on narrow screens. Only formulas that actually overflow
+are made keyboard-focusable.

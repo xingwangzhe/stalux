@@ -278,6 +278,8 @@ function collectBodyText(
     if (!("childNodes" in node) || node.childNodes.length === 0) return;
     if ("tagName" in node) {
         if (NON_RENDERED_ELEMENTS.has(node.tagName)) return;
+        // Explicitly native-font UI does not need downloadable WenKai glyphs.
+        if (node.attrs.some(({ name }) => name === "data-stalux-system-font")) return;
         if (
             skipSharedComponents &&
             node.attrs.some(
@@ -288,6 +290,10 @@ function collectBodyText(
             return;
         }
         if (node.attrs.length > 0 && isHiddenElement(node.attrs)) return;
+        if (laterGlyphs && node.attrs.some(({ name }) => name === "data-stalux-article-font")) {
+            collectArticleFontText(node, output, laterGlyphs, skipSharedComponents);
+            return;
+        }
         if (laterGlyphs && node.attrs.some(({ name }) => name === "data-stalux-font-later")) {
             collectBodyText(node, laterGlyphs, skipSharedComponents);
             return;
@@ -296,6 +302,22 @@ function collectBodyText(
 
     for (const child of node.childNodes)
         collectBodyText(child, output, skipSharedComponents, laterGlyphs);
+}
+
+// Keep the whole opening, including any lead image caption and headline text,
+// in the eager font. A second file is used only after the global 128-glyph gate.
+function collectArticleFontText(
+    node: DefaultTreeAdapterMap["element"],
+    primary: Set<string>,
+    later: Set<string>,
+    skipSharedComponents: boolean,
+): void {
+    let index = 0;
+    for (const child of node.childNodes) {
+        const afterOpening =
+            "tagName" in child && !NON_RENDERED_ELEMENTS.has(child.tagName) && index++ >= 12;
+        collectBodyText(child, afterOpening ? later : primary, skipSharedComponents);
+    }
 }
 
 /** Collect common shell glyphs separately so every page can reuse the same files. */

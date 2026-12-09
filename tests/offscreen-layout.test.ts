@@ -70,3 +70,17 @@ it("uses exact SVG viewBox ratios without touching icons, invalid geometry or in
     );
     expect(containMermaidSvgs(document)).toBe(0);
 });
+
+it("reserves the exact dimensions of a generated fluid diagram on an HTML render box", () => {
+    const source =
+        '<!doctype html><html><head></head><body><div data-mermaid-ssg="true"><svg id="satteri-mermaid-flow" viewBox="0 0 640 320" style="width:100%;display:block;max-width:640px"><text>Graph</text></svg></div><p>keep &amp; prose</p></body></html>';
+    const document = parse(source, { sourceCodeLocationInfo: true });
+    const emit = createHtmlMutationEmitter(source, document);
+    expect(containMermaidSvgs(document)).toBe(1);
+    const output = emit();
+    expect(output).toContain(
+        'data-stalux-mermaid-box="" style="width:min(100%,640px);aspect-ratio:640/320;content-visibility:auto"',
+    );
+    expect(output).toContain("<text>Graph</text></svg></div></div><p>keep &amp; prose</p>");
+    expect(containMermaidSvgs(document)).toBe(0);
+});

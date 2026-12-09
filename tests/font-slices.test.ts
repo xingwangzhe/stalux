@@ -296,3 +296,46 @@ it("preloads only the early archive glyphs while retaining all original late gly
         rmSync(root, { recursive: true, force: true });
     }
 });
+
+it("keeps the first twelve article blocks on the eager face without removing later text", async () => {
+    const root = mkdtempSync(join(tmpdir(), "stalux-start-reading-"));
+    try {
+        const tail = Array.from({ length: 140 }, (_, i) => String.fromCodePoint(0x4e00 + i)).join(
+            "",
+        );
+        const opening = Array.from({ length: 12 }, (_, i) => `<p>首屏甲 ${i}</p>`).join("");
+        const source = `<main><h1>标题</h1><section data-stalux-article-font>${opening}<p>${tail}</p></section></main>`;
+        const doc = parse(source);
+        const font = readFileSync("src/assets/fonts/LXGWWenKai-Regular.woff2");
+        const result = await writePageFontSubsetIntoDocumentAsync(doc, font, root);
+        expect(result?.laterFont).toBeDefined();
+        const firstOnly = await writePageFontSubsetIntoDocumentAsync(
+            parse(source.replace(tail, "")),
+            font,
+            root,
+        );
+        expect(result?.filename).toBe(firstOnly?.filename);
+        expect(serialize(doc)).toContain(tail);
+        expect(serialize(doc)).toContain(`unicode-range:U+4E00-4E8B`);
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+it("does not preload characters displayed only with a native UI font", async () => {
+    const root = mkdtempSync(join(tmpdir(), "stalux-ui-font-"));
+    try {
+        const font = readFileSync("src/assets/fonts/LXGWWenKai-Regular.woff2");
+        const plain = await writePageFontSubsetIntoDocumentAsync(
+            parse("<body>文章</body>"),
+            font,
+            root,
+        );
+        const doc = parse("<body>文章<section data-stalux-system-font>漢字漢字</section></body>");
+        const nativeUi = await writePageFontSubsetIntoDocumentAsync(doc, font, root);
+        expect(nativeUi?.filename).toBe(plain?.filename);
+        expect(serialize(doc)).toContain("漢字漢字");
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});

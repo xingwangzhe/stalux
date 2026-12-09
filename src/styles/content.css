@@ -570,6 +570,15 @@
         overflow-x: auto;
         overscroll-behavior-x: contain;
     }
+    /* Inline equations keep their native MathML layout and scroll themselves
+       only when the entire formula is wider than the reading column. */
+    @media screen {
+        .stalux-prose math:not([display="block"], .tml-display) {
+            max-inline-size: 100%;
+            overflow-x: auto;
+            overscroll-behavior-x: contain;
+        }
+    }
     .stalux-prose pre,
     .stalux-prose pre code {
         overflow-wrap: normal;

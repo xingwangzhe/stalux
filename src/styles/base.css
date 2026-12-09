@@ -624,6 +624,7 @@
 
 @media print {
     [data-stalux-offscreen-code],
+    [data-stalux-mermaid-box],
     [data-stalux-offscreen-svg] {
         content-visibility: visible !important;
         contain-intrinsic-block-size: none !important;

@@ -1,5 +1,9 @@
 ---
 import "../styles/generated-home.css";
+import { getCollection } from "astro:content";
+import { getSiteData } from "@utils/config-utils";
+import { formatInTimeZone, parseDate } from "@utils/dayjs";
+import { toRoutePath } from "@utils/public-routes";
 // These shared components no longer import CSS themselves; the home page shows them at every width.
 import "../styles/generated-author.css";
 import "../styles/generated-social.css";
@@ -11,8 +15,18 @@ import SocialMedia from "@components/stalux/links/socialMedia.astro";
 import { createTranslator } from "@utils/i18n";
 import type { HomeLayoutProps as Props } from "../theme";
 
-const { title: siteTitle, description: siteDescription, lang, exportMarkdown } = Astro.props;
+const { title: siteTitle, lang, exportMarkdown } = Astro.props;
 const { t } = createTranslator(lang);
+const { timezone } = getSiteData(await getCollection("config"));
+const published = await getCollection("posts", ({ data }) => !data.draft);
+const latest = published
+    .map(({ data }) => ({ ...data, publishedAt: parseDate(data.date, timezone) }))
+    .toSorted(
+        (a, b) =>
+            b.publishedAt.getTime() - a.publishedAt.getTime() ||
+            (a.abbrlink < b.abbrlink ? -1 : a.abbrlink > b.abbrlink ? 1 : 0),
+    )
+    .slice(0, 4);
 ---
 
 <!-- Modern Web Guidance (html): 首页主体是具名内容分组 => <section>；不再用 <div>。 -->
@@ -34,7 +48,6 @@ const { t } = createTranslator(lang);
     <section class="agent-home-summary" aria-label="About this site">
         <h2>About this technical blog</h2>
         <p>
-            {siteDescription}
             This is a personal, public, read-only knowledge base for developers and AI agents
             looking for published technical articles, practical notes, project investigations, and
             reproducible web engineering details. Start with the
@@ -59,3 +72,67 @@ const { t } = createTranslator(lang);
         <ToArchive />
     </section>
 </section>
+
+{latest.length > 0 && (
+    <section
+        class="home-recent-posts"
+        aria-labelledby="stalux-recent-posts"
+        data-stalux-system-font
+    >
+        <h2 id="stalux-recent-posts">{t("ai.latestPosts")}</h2>
+        <ul>
+            {latest.map((post) => (
+                <li>
+                    <a href={toRoutePath(`/posts/${post.abbrlink}`)}>
+                        <span>{post.title}</span>
+                        <time
+                            datetime={formatInTimeZone(
+                                post.publishedAt,
+                                timezone,
+                                "yyyy-MM-dd'T'HH:mm:ssXXX",
+                            )}
+                        >
+                            {formatInTimeZone(post.publishedAt, timezone, "yyyy-MM-dd")}
+                        </time>
+                    </a>
+                </li>
+            ))}
+        </ul>
+    </section>
+)}
+
+<style>
+.home-recent-posts {
+    width: min(38rem, 100% - 2rem);
+    margin-inline: auto;
+    padding-block: 1rem 3rem;
+    font-family: system-ui, "Noto Sans CJK SC", sans-serif;
+}
+.home-recent-posts h2 {
+    font-size: 1.15rem;
+}
+.home-recent-posts ul {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+.home-recent-posts li + li {
+    border-block-start: 1px solid rgb(255 255 255 / 20%);
+}
+.home-recent-posts a {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.25rem 1rem;
+    flex-wrap: wrap;
+    min-block-size: 2.75rem;
+    padding-block: 0.6rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+.home-recent-posts time {
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+</style>

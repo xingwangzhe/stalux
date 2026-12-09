@@ -1,6 +1,6 @@
 import type { ExpressiveCodePlugin } from "astro-expressive-code";
 import { parse as parseCss, walk as walkCss } from "css-tree";
-import type { DefaultTreeAdapterMap } from "parse5";
+import { type DefaultTreeAdapterMap, defaultTreeAdapter, html } from "parse5";
 
 interface AstNode {
     type: string;
@@ -76,6 +76,37 @@ export function codeContainmentPlugin(): ExpressiveCodePlugin {
     };
 }
 
+type HtmlElement = DefaultTreeAdapterMap["element"];
+
+/**
+ * CSS containment on the HTML box can omit layout of the entire SVG subtree.
+ * Only wrap the single, fluid SVG emitted by the renderer with a known pixel cap.
+ */
+function containDiagramBox(svg: HtmlElement, originalStyle: string, width: number, height: number) {
+    const host = svg.parentNode;
+    if (
+        !(host && "attrs" in host) ||
+        host.tagName !== "div" ||
+        !host.attrs.some(({ name, value }) => name === "data-mermaid-ssg" && value === "true") ||
+        host.childNodes.filter((node) => "tagName" in node).length !== 1 ||
+        !/(?:^|;)\s*width:\s*100%\s*(?:;|$)/iu.test(originalStyle)
+    )
+        return;
+    const cap = /(?:^|;)\s*max-width:\s*([\d.]+)px\s*(?:;|$)/iu.exec(originalStyle);
+    if (Number(cap?.[1]) !== width || /(?:^|;)\s*(?:min-width|height):/iu.test(originalStyle))
+        return;
+    const box = defaultTreeAdapter.createElement("div", html.NS.HTML, [
+        { name: "data-stalux-mermaid-box", value: "" },
+        {
+            name: "style",
+            value: `width:min(100%,${width}px);aspect-ratio:${width}/${height};content-visibility:auto`,
+        },
+    ]);
+    defaultTreeAdapter.insertBefore(host, box, svg);
+    defaultTreeAdapter.detachNode(svg);
+    defaultTreeAdapter.appendChild(box, svg);
+}
+
 /** Mermaid SVGs have an exact viewBox ratio; skipping offscreen paint need not estimate their size. */
 export function containMermaidSvgs(document: DefaultTreeAdapterMap["document"]): number {
     let changed = 0;
@@ -106,11 +137,12 @@ export function containMermaidSvgs(document: DefaultTreeAdapterMap["document"]):
                     if (existing) existing.value = value;
                     else node.attrs.push({ name: "style", value });
                     node.attrs.push({ name: "data-stalux-offscreen-svg", value: "" });
+                    containDiagramBox(node, style.text, box[2] as number, box[3] as number);
                     changed++;
                 }
             }
         }
-        if ("childNodes" in node) for (const child of node.childNodes) visit(child);
+        if ("childNodes" in node) for (const child of [...node.childNodes]) visit(child);
     }
     visit(document);
     return changed;

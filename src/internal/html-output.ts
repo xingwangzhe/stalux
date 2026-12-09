@@ -31,6 +31,7 @@ export function createHtmlMutationEmitter(
         end: number;
         attrs: Element["attrs"];
         text: string[];
+        originalParent: Element["parentNode"];
     }> = [];
     // Anchor hrefs are rewritten by value range only: reserializing the whole
     // element would re-escape attribute text the emitter never touched.
@@ -52,6 +53,7 @@ export function createHtmlMutationEmitter(
                     node,
                     start: location.startOffset,
                     end: location.endOffset,
+                    originalParent: node.parentNode,
                     attrs: node.attrs.map((attribute) => ({ ...attribute })),
                     text: node.childNodes.map((child) => ("value" in child ? child.value : "")),
                 });
@@ -163,7 +165,14 @@ export function createHtmlMutationEmitter(
                     const child = node.childNodes[index];
                     return !child || ("value" in child ? child.value : "") !== value;
                 });
-            if (changed) edits.push({ start, end, value: serializeOuter(node) });
+            const parent = node.parentNode;
+            if (
+                parent !== snapshot.originalParent &&
+                "attrs" in parent &&
+                parent.attrs.some(({ name }) => name === "data-stalux-mermaid-box")
+            ) {
+                edits.push({ start, end, value: serializeOuter(parent) });
+            } else if (changed) edits.push({ start, end, value: serializeOuter(node) });
         }
         const inserted = head?.childNodes.filter(
             (node) =>
