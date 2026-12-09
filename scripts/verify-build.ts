@@ -283,6 +283,38 @@ assert(
 );
 for (const [route, html] of Object.entries(pages)) verifyJsonLd(html, route);
 
+// CSS-first back-to-top: only an unconditional, initially loaded rule hides the link.
+// A hidden rule inside print, @supports or a scroll container would not cover every visitor.
+const backToTopClass = cssClass("stalux-back-to-top");
+const backToTopHiddenStyles = new Map<string, boolean>();
+function hasDefaultBackToTopHide(css: string): boolean {
+    const sheet = parseCss(css);
+    if (sheet.type !== "StyleSheet") return false;
+    return sheet.children.some(
+        (rule) =>
+            rule.type === "Rule" &&
+            generate(rule.prelude)
+                .split(",")
+                .some(
+                    (selector) =>
+                        selector === `.${backToTopClass}` ||
+                        selector === ".stalux-back-to-top" ||
+                        selector.match(
+                            new RegExp(
+                                `^\\.(?:${backToTopClass}|stalux-back-to-top)\\[data-astro-cid-[a-z0-9]+\\]$`,
+                                "u",
+                            ),
+                        ) !== null,
+                ) &&
+            rule.block.children.some(
+                (declaration) =>
+                    declaration.type === "Declaration" &&
+                    declaration.property === "display" &&
+                    generate(declaration.value) === "none",
+            ),
+    );
+}
+
 for (const file of walk(dist).filter((file) => file.endsWith(".html"))) {
     const html = await Bun.file(file).text();
     if (!html.includes(`class="${cssClass("stalux-root")}`)) continue;
@@ -309,8 +341,27 @@ for (const file of walk(dist).filter((file) => file.endsWith(".html"))) {
         `${path.relative(dist, file)} back-to-top link must stay inside the footer`,
     );
     assert(
-        /<a[^>]*href="#top"[^>]*data-stalux-back-to-top[^>]*aria-label=[^>]*hidden/u.test(html),
-        `${path.relative(dist, file)} back-to-top link must be accessible and initially hidden`,
+        /<a\b[^>]*href="#top"[^>]*data-stalux-back-to-top[^>]*aria-label="[^"]+"/u.test(html),
+        `${path.relative(dist, file)} back-to-top link must have an accessible name and target`,
+    );
+    let initiallyHidden = [...html.matchAll(/<style\b[^>]*>([\s\S]*?)<\/style>/gu)].some((match) =>
+        hasDefaultBackToTopHide(match[1] ?? ""),
+    );
+    for (const match of html.matchAll(
+        /<link\b[^>]*rel="stylesheet"[^>]*href="\/(_astro\/[^"#?]+)"[^>]*>/gu,
+    )) {
+        if (initiallyHidden) break;
+        const href = match[1] ?? "";
+        let hidden = backToTopHiddenStyles.get(href);
+        if (hidden === undefined) {
+            hidden = hasDefaultBackToTopHide(await read(href));
+            backToTopHiddenStyles.set(href, hidden);
+        }
+        initiallyHidden = hidden;
+    }
+    assert(
+        initiallyHidden,
+        `${path.relative(dist, file)} must hide the back-to-top link by default`,
     );
 }
 
