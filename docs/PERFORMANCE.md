@@ -121,3 +121,10 @@ Generated Mermaid diagrams with a single, fluid SVG and a matching pixel cap
 reserve their exact viewBox ratio on an HTML box. This lets the browser defer
 the entire offscreen SVG subtree without using an estimated height. Diagrams
 with custom dimensions keep normal rendering. Printing always expands the box.
+
+
+The return-to-top link uses the root scroll timeline and a discrete display
+threshold on browsers that support scroll-state container queries. It reserves
+no space while hidden and does not animate movement, including in reduced-motion
+mode. Other browsers retain the IntersectionObserver fallback. The header uses
+one scroll-state attribute for both desktop and phone styling.

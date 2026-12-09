@@ -50,20 +50,19 @@ function enter(target: Element, isIntersecting = true) {
     deliver([{ target, isIntersecting } as IntersectionObserverEntry], {} as IntersectionObserver);
 }
 
-it("sets bounded CSS delays only when a real group enters and cleans up after swap", () => {
+it("activates one group without writing its rows and cleans up after swap", () => {
     const list = group(20);
     const dispose = mountListReveal();
     expect(observe).toHaveBeenCalledWith(list);
     enter(list, false);
-    expect(list.querySelector("[data-stalux-revealing]")).toBeNull();
+    expect(list.hasAttribute("data-stalux-revealing")).toBe(false);
     enter(list);
     expect(unobserve).toHaveBeenCalledWith(list);
-    expect(list.querySelectorAll("[data-stalux-revealing]")).toHaveLength(16);
-    expect(list.children[1]?.getAttribute("style")).toContain("22ms");
-    expect(list.children[15]?.getAttribute("style")).toContain("200ms");
+    expect(list.hasAttribute("data-stalux-revealing")).toBe(true);
+    expect(list.querySelectorAll("[style], [data-stalux-revealing]")).toHaveLength(0);
     dispose?.();
     expect(disconnect).toHaveBeenCalledOnce();
-    expect(list.querySelector("[data-stalux-revealing]")).toBeNull();
+    expect(list.hasAttribute("data-stalux-revealing")).toBe(false);
 });
 
 it("leaves rows in the route cue visible and still animates later groups", () => {
@@ -72,10 +71,10 @@ it("leaves rows in the route cue visible and still animates later groups", () =>
     document.documentElement.dataset.staluxVtPreset = "paper";
     mountListReveal();
     enter(aboveFold);
-    expect(aboveFold.querySelector("[data-stalux-revealing]")).toBeNull();
+    expect(aboveFold.hasAttribute("data-stalux-revealing")).toBe(false);
     delete document.documentElement.dataset.staluxVtPreset;
     enter(belowFold);
-    expect(belowFold.querySelectorAll("[data-stalux-revealing]")).toHaveLength(2);
+    expect(belowFold.hasAttribute("data-stalux-revealing")).toBe(true);
 });
 
 it("skips retained content, restores and reduced motion", () => {

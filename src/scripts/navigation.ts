@@ -23,7 +23,6 @@ if (siteNav && siteHeader && navList && navToggle && drawer && panel) {
         new IntersectionObserver(([entry]) => {
             if (!entry) return;
             siteNav.toggleAttribute("data-scrolled", !entry.isIntersecting);
-            navToggle.toggleAttribute("data-scrolled", !entry.isIntersecting);
         }).observe(sentinel);
     }
 

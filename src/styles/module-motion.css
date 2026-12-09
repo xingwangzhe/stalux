@@ -68,9 +68,46 @@
     [data-stalux-module-entering] {
         animation: stalux-module-fade 70ms var(--stalux-motion-ease);
     }
-    [data-stalux-revealing]:not(:focus-within) {
+    /* Count only marked rows, mirroring the original 16-item, 22ms stagger. */
+    [data-stalux-revealing] > :nth-child(-n + 16 of [data-stalux-reveal-item]):not(:focus-within) {
         animation: stalux-row-unroll 190ms cubic-bezier(0.23, 1, 0.32, 1)
             var(--stalux-reveal-delay, 0ms) backwards;
+    }
+    [data-stalux-revealing] > :nth-child(1 of [data-stalux-reveal-item]) {
+        --stalux-reveal-delay: 0ms;
+    }
+    [data-stalux-revealing] > :nth-child(2 of [data-stalux-reveal-item]) {
+        --stalux-reveal-delay: 22ms;
+    }
+    [data-stalux-revealing] > :nth-child(3 of [data-stalux-reveal-item]) {
+        --stalux-reveal-delay: 44ms;
+    }
+    [data-stalux-revealing] > :nth-child(4 of [data-stalux-reveal-item]) {
+        --stalux-reveal-delay: 66ms;
+    }
+    [data-stalux-revealing] > :nth-child(5 of [data-stalux-reveal-item]) {
+        --stalux-reveal-delay: 88ms;
+    }
+    [data-stalux-revealing] > :nth-child(6 of [data-stalux-reveal-item]) {
+        --stalux-reveal-delay: 110ms;
+    }
+    [data-stalux-revealing] > :nth-child(7 of [data-stalux-reveal-item]) {
+        --stalux-reveal-delay: 132ms;
+    }
+    [data-stalux-revealing] > :nth-child(8 of [data-stalux-reveal-item]) {
+        --stalux-reveal-delay: 154ms;
+    }
+    [data-stalux-revealing] > :nth-child(9 of [data-stalux-reveal-item]) {
+        --stalux-reveal-delay: 176ms;
+    }
+    [data-stalux-revealing] > :nth-child(10 of [data-stalux-reveal-item]) {
+        --stalux-reveal-delay: 198ms;
+    }
+    [data-stalux-revealing]
+        > :nth-child(n + 11 of [data-stalux-reveal-item]):nth-child(
+            -n + 16 of [data-stalux-reveal-item]
+        ) {
+        --stalux-reveal-delay: 200ms;
     }
 }
 @keyframes stalux-row-unroll {
@@ -112,7 +149,7 @@
     [data-stalux-control],
     [data-stalux-control] *,
     [data-stalux-module],
-    [data-stalux-module] *,
+    [data-stalux-module] *:not([data-stalux-back-to-top]),
     [data-ref="stalux-nav-list"] {
         animation: none !important;
         transition: none !important;

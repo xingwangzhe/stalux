@@ -48,7 +48,7 @@ describe("precompiled feature styles", () => {
         expect(css.indexOf("@media (max-width: 900px)")).toBeLessThan(
             css.indexOf("@media (max-width: 600px)"),
         );
-        expect(css).toContain(".stalux-nav-toggle[data-scrolled]");
+        expect(css).toContain(".stalux-site-nav[data-scrolled] > .stalux-nav-toggle");
         expect(css).toContain("font-size:0.9em");
         expect(css).not.toContain(".stalux-post-layout");
     });

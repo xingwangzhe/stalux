@@ -6,10 +6,14 @@
     width: 100%;
 }
 
+:root {
+    --stalux-back-to-top-threshold: 240px;
+}
+
 [data-stalux-scroll-sentinel],
 [data-stalux-nav-sentinel] {
     position: absolute;
-    top: 240px;
+    top: var(--stalux-back-to-top-threshold);
     left: 0;
     width: 1px;
     height: 1px;

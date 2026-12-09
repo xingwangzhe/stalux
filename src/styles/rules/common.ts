@@ -178,7 +178,7 @@ export const commonStyles: StyleSpec[] = [
         { stroke: "var(--stalux-accent-color)", color: "var(--stalux-accent-color)" },
     ],
     [
-        ".stalux-nav-toggle[data-scrolled]",
+        ".stalux-site-nav[data-scrolled] > .stalux-nav-toggle",
         "",
         {
             background: "rgb(24 24 24 / 0.78)",

@@ -1,24 +1,18 @@
 /** Preserve EC's keyboard scroll access when an offscreen code subtree becomes rendered. */
 export function mountCodeAccessibility(target: Document = document): (() => void) | undefined {
     const selector = "code[data-stalux-offscreen-code]";
-    const codes = [...target.querySelectorAll<HTMLElement>(selector)];
-    if (!codes.length) return;
+    const codes = new Set(target.querySelectorAll<HTMLElement>(selector));
+    if (!codes.size) return;
     const overflowingPre = (code: Element): HTMLElement | undefined => {
         if (!code.isConnected) return;
-        const rendered =
-            typeof code.checkVisibility === "function"
-                ? code.checkVisibility({ contentVisibilityAuto: true })
-                : true;
-        if (!rendered) return;
         const pre = code.parentElement;
+        if (pre?.tagName !== "PRE" || pre.hasAttribute("tabindex")) return;
         if (
-            pre?.tagName === "PRE" &&
-            !pre.hasAttribute("tabindex") &&
-            pre.scrollWidth > pre.clientWidth
-        ) {
-            return pre;
-        }
-        return undefined;
+            typeof code.checkVisibility === "function" &&
+            !code.checkVisibility({ contentVisibilityAuto: true })
+        )
+            return;
+        return pre.scrollWidth > pre.clientWidth ? pre : undefined;
     };
     const enableKeyboardScroll = (pre: HTMLElement | undefined) => {
         if (!pre) return;
@@ -27,7 +21,7 @@ export function mountCodeAccessibility(target: Document = document): (() => void
     };
     const reveal = (event: Event) => {
         if ((event as Event & { skipped?: boolean }).skipped) return;
-        if (event.target instanceof HTMLElement && event.target.matches(selector))
+        if (event.target instanceof HTMLElement && codes.has(event.target))
             enableKeyboardScroll(overflowingPre(event.target));
     };
     let observer: IntersectionObserver | undefined;
@@ -40,7 +34,7 @@ export function mountCodeAccessibility(target: Document = document): (() => void
         });
         for (const code of codes) observer.observe(code);
     } else {
-        for (const pre of codes.map(overflowingPre)) enableKeyboardScroll(pre);
+        for (const pre of Array.from(codes, overflowingPre)) enableKeyboardScroll(pre);
     }
     target.addEventListener("contentvisibilityautostatechange", reveal, true);
     return () => {

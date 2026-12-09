@@ -1,12 +1,16 @@
 const CONTAINER = "[data-stalux-reveal]";
-const ITEM = ":scope > [data-stalux-reveal-item]";
 const MAX_CONTAINERS = 48;
-const MAX_ITEMS = 16;
 
 export function mountListReveal(): (() => void) | undefined {
     const html = document.documentElement;
     const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-    if (document.hidden || preference.matches || html.dataset.staluxVtPreset === "restore") return;
+    if (
+        document.hidden ||
+        preference.matches ||
+        html.dataset.staluxVtPreset === "restore" ||
+        typeof IntersectionObserver !== "function"
+    )
+        return;
     const containers = [...document.querySelectorAll(CONTAINER)]
         .filter(
             (element) =>
@@ -16,7 +20,7 @@ export function mountListReveal(): (() => void) | undefined {
         .slice(0, MAX_CONTAINERS);
     if (!containers.length) return;
 
-    const animated = new Set<HTMLElement>();
+    const animated = new Set<Element>();
     const observer = new IntersectionObserver(
         (entries) => {
             for (const { isIntersecting, target } of entries) {
@@ -25,16 +29,8 @@ export function mountListReveal(): (() => void) | undefined {
                 // The route cue owns rows already visible at the swap. Rows below
                 // the fold still unroll once when the reader scrolls to them.
                 if (document.hidden || preference.matches || html.dataset.staluxVtPreset) continue;
-                for (const [index, row] of [...target.querySelectorAll<HTMLElement>(ITEM)]
-                    .slice(0, MAX_ITEMS)
-                    .entries()) {
-                    row.style.setProperty(
-                        "--stalux-reveal-delay",
-                        `${Math.min(index * 22, 200)}ms`,
-                    );
-                    row.setAttribute("data-stalux-revealing", "");
-                    animated.add(row);
-                }
+                target.setAttribute("data-stalux-revealing", "");
+                animated.add(target);
             }
         },
         { threshold: 0.05 },
@@ -43,9 +39,6 @@ export function mountListReveal(): (() => void) | undefined {
 
     return () => {
         observer.disconnect();
-        for (const row of animated) {
-            row.removeAttribute("data-stalux-revealing");
-            row.style.removeProperty("--stalux-reveal-delay");
-        }
+        for (const container of animated) container.removeAttribute("data-stalux-revealing");
     };
 }

@@ -12,7 +12,6 @@ const label = lang.startsWith("zh") ? "回到顶部" : "Back to top";
     data-stalux-back-to-top
     aria-label={label}
     title={label}
-    hidden
 >
     <ArrowUp size={20} aria-hidden="true" />
     <span class="sr-only">{label}</span>
@@ -25,7 +24,7 @@ const label = lang.startsWith("zh") ? "回到顶部" : "Back to top";
     flex-shrink: 0;
     width: 44px;
     height: 44px;
-    display: grid;
+    display: none;
     place-items: center;
     padding: 0;
     border: 1px solid var(--stalux-accent-color);
@@ -35,8 +34,42 @@ const label = lang.startsWith("zh") ? "回到顶部" : "Back to top";
     box-shadow: 0 2px 12px #0006;
     cursor: pointer;
 }
-.stalux-back-to-top[hidden] {
-    display: none;
+.stalux-back-to-top[data-stalux-back-to-top-visible] {
+    display: grid;
+}
+@supports (container-type: scroll-state) and
+    (animation-timeline: scroll(root block)) and
+    (animation-range: 241px 242px) {
+    @media screen {
+        :global(html) {
+            container-name: stalux-page-scroll;
+            container-type: scroll-state;
+            --stalux-back-to-top-timeline: scroll(root block);
+        }
+
+        /* Keep display:none if the page cannot scroll. The CSS range and JS
+           sentinel use the same threshold; the link reserves no blank space. */
+        @container stalux-page-scroll scroll-state(scrollable: top) or scroll-state(
+            scrollable: bottom
+        ) {
+            .stalux-back-to-top {
+                display: grid;
+                animation: stalux-back-to-top-threshold 1ms steps(1, end) both;
+                /* Keep this as a longhand: the minifier otherwise merges it into an unsupported shorthand. */
+                animation-timeline: var(--stalux-back-to-top-timeline);
+                animation-range: calc(var(--stalux-back-to-top-threshold) + 1px)
+                    calc(var(--stalux-back-to-top-threshold) + 2px);
+            }
+        }
+    }
+}
+@keyframes stalux-back-to-top-threshold {
+    from {
+        display: none;
+    }
+    to {
+        display: grid;
+    }
 }
 .stalux-back-to-top:focus-visible {
     outline: 2px solid white;
@@ -48,7 +81,8 @@ const label = lang.startsWith("zh") ? "回到顶部" : "Back to top";
     }
 }
 @media print {
-    .stalux-back-to-top {
+    .stalux-back-to-top,
+    .stalux-back-to-top[data-stalux-back-to-top-visible] {
         display: none;
     }
 }
