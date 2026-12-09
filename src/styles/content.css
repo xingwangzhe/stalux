@@ -132,7 +132,7 @@
     .stalux-prose a {
         color: var(--accent-text);
         text-decoration-line: underline;
-        text-decoration-color: transparent;
+        text-decoration-color: currentColor;
         text-decoration-thickness: 2px;
         text-underline-offset: 0.2em;
         transition:
@@ -142,12 +142,14 @@
     }
     .stalux-prose a:focus-visible {
         color: var(--accent-text);
-        text-decoration-color: var(--accent-60p);
+        text-decoration-color: currentColor;
+        text-decoration-thickness: 3px;
     }
     @media (hover: hover) and (pointer: fine) {
         .stalux-prose a:hover {
             color: var(--accent-text);
-            text-decoration-color: var(--accent-60p);
+            text-decoration-color: currentColor;
+            text-decoration-thickness: 3px;
         }
     }
 
@@ -439,9 +441,13 @@
         text-decoration: none;
     }
 
-    .stalux-prose :is(mark, th) :is(strong, em, a, del) {
+    .stalux-prose :is(mark, th, kbd, code) :is(strong, em, a, del) {
         color: var(--stalux-label-ink);
         text-decoration-color: currentColor;
+    }
+
+    .stalux-prose :is(mark, th, kbd, code) a:focus-visible {
+        outline-color: var(--stalux-label-ink);
     }
 
     @media (max-width: 1024px) {
@@ -552,10 +558,6 @@
     }
     .stalux-prose a::after {
         content: none;
-    }
-    .stalux-prose a {
-        text-decoration-color: var(--accent-50p);
-        text-decoration-thickness: 1px;
     }
     .stalux-prose a:has(img) {
         text-decoration: none;

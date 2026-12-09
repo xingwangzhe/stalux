@@ -71,7 +71,7 @@ bun run dev
 
 ## 常用配置
 
-在项目根目录创建共享配置。可选字段 `settings.site.accentColor` 接受六位 HEX 颜色。
+在项目根目录创建共享配置。在 `settings.site.accentPreset` 选一个暗色背景用的强调色；不填仍为琥珀金。
 
 ```ts title="stalux.config.ts"
 import { defineStaluxConfig } from "@xingwangzhe/stalux/config";
@@ -79,13 +79,13 @@ import { defineStaluxConfig } from "@xingwangzhe/stalux/config";
 export default defineStaluxConfig({
     contentDir: "stalux",
     settings: {
-        site: { title: "My blog", description: "Notes", url: "https://example.com", timezone: "Asia/Shanghai" },
+        site: { title: "My blog", description: "Notes", url: "https://example.com", accentPreset: "amber", timezone: "Asia/Shanghai" },
         author: { name: "Alex", avatar: "/avatar.png", bio: "Writer" },
     },
 });
 ```
 
-`accentColor` 接受六位 HEX，同时驱动主题与 Waline 的强调色。其余字段见 [配置说明](./docs/CONFIGURATION.md)。
+可选 `amber`、`coral`、`jade`、`sky`、`violet`。正文、徽标和 Waline 使用同一强调色，代码块的语法色独立。其余字段见 [配置说明](./docs/CONFIGURATION.md)。
 
 可单独安装兼容的主题包，并通过顶层 `theme` 切换布局。见[主题分发与覆写](./docs/COMPONENTS.md)。
 

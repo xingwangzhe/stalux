@@ -21,16 +21,16 @@ site: {
     title: "Stalux Blog Theme",
     url: "https://stalux.needhelp.icu",
     description: "Blog theme Stalux ...",
-    accentColor: "#FFD76A",
+    accentPreset: "amber",
     timezone: "Asia/Shanghai",
     favicon: "/stalux.ico",
     canonical: "https://stalux.needhelp.icu"
 },
 ```
 
-`accentColor` defaults to `#FFD76A` and accepts `#RRGGBB`. Stalux derives light fills and dark ink in Oklab for article tags, categories, the Markdown source badge, and search highlights. The same setting also sets the Waline accent.
+Choose `amber` (the original default), `coral`, `jade`, `sky` or `violet`. All five are for the same dark page. Links keep their underline, chips use dark ink, and changing the accent does not recolor fenced syntax highlighting or select a light mode.
 
-This setting is optional: leave it out to keep the default, and existing site configurations do not need to be edited. Stalux applies the default while reading site configuration as well as when generating color tokens, because Astro's YAML content collection may omit Zod defaults from runtime data. This compatibility fix is included in Stalux v1.29.1. In v1.29.0, a consumer build with `accentColor` omitted could fail while rendering `/404` with an `undefined` accent color.
+Older six-digit `accentColor` settings migrate to the closest preset by hue, with near-neutral colors falling back to amber. Set `accentPreset` explicitly to choose differently. The reading palette and Waline share the chosen swatch.
 
 ## astro.config.ts — Trailing Slashes
 

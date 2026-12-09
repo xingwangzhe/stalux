@@ -37,7 +37,8 @@ const routeKind = getRouteKind(Astro.url.pathname);
 <!doctype html>
 <html
     lang={htmlLang}
-    style={getAccentColorStyle(siteConfig.accentColor)}
+    style={getAccentColorStyle(siteConfig.accentPreset)}
+    data-accent-preset={siteConfig.accentPreset}
     data-stalux-route={routeKind}
 >
     <Head

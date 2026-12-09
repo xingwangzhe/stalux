@@ -1,80 +1,70 @@
 import { productionStyleName } from "./style-name.ts";
 
-const ACCENT_COLOR_PATTERN = /^#[\da-fA-F]{6}$/u;
-export const DEFAULT_ACCENT_COLOR = "#FFD76A";
+/** These swatches are for ink on dark surfaces, not general-purpose CSS colors. */
+export const ACCENT_PRESETS = {
+    amber: "#FFD76A",
+    coral: "#FFA4A0",
+    jade: "#83DFB1",
+    sky: "#87CFFF",
+    violet: "#CDBBFF",
+} as const;
 
-const ACCENT_OPACITIES = [90, 85, 80, 70, 60, 50, 40, 30, 20] as const;
+export type AccentPreset = keyof typeof ACCENT_PRESETS;
+const DEFAULT_ACCENT_PRESET: AccentPreset = "amber";
+const OPACITIES = [90, 85, 80, 70, 60, 50, 40, 30, 20] as const;
 
-/** Page canvas the accent text has to stay legible on (see `--stalux-bg-color`). */
-const CANVAS_LUMINANCE = relativeLuminance([32, 32, 32]);
-
-/** WCAG AA for normal text is 4.5:1; keep a small margin for translucent surfaces. */
-const MIN_TEXT_CONTRAST = 4.6;
-
-function linearChannel(value: number): number {
-    const channel = value / 255;
-    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+function channels(hex: string): [number, number, number] {
+    const byte = (offset: number) => Number.parseInt(hex.slice(offset, offset + 2), 16);
+    return [byte(1), byte(3), byte(5)];
 }
 
-function relativeLuminance([red, green, blue]: readonly number[]): number {
-    return (
-        0.2126 * linearChannel(red ?? 0) +
-        0.7152 * linearChannel(green ?? 0) +
-        0.0722 * linearChannel(blue ?? 0)
-    );
+/** Preserve hue instead of brightness: a dark green should still map to jade. */
+function hue(hex: string): number | undefined {
+    const [r, g, b] = channels(hex);
+    const max = Math.max(r, g, b);
+    const range = max - Math.min(r, g, b);
+    if (range < 12) return undefined;
+    let sector = 4 + (r - g) / range;
+    if (max === r) sector = (g - b) / range;
+    else if (max === g) sector = 2 + (b - r) / range;
+    return (sector * 60 + 360) % 360;
 }
 
-function contrastOnCanvas(color: readonly number[]): number {
-    const luminance = relativeLuminance(color);
-    const [lighter, darker] =
-        luminance > CANVAS_LUMINANCE
-            ? [luminance, CANVAS_LUMINANCE]
-            : [CANVAS_LUMINANCE, luminance];
-    return (lighter + 0.05) / (darker + 0.05);
-}
-
-function toHex([red, green, blue]: readonly number[]): string {
-    return `#${[red, green, blue]
-        .map((value) => (value ?? 0).toString(16).padStart(2, "0"))
-        .join("")}`;
-}
-
-/**
- * Lighten the accent toward white until it clears WCAG AA as body text.
- * Accents that already pass keep their exact value, so default themes are unchanged.
- */
-export function accentTextColor(accentColor: string): string {
-    const hex = accentColor.slice(1);
-    const channels = [0, 2, 4].map((offset) => Number.parseInt(hex.slice(offset, offset + 2), 16));
-    if (contrastOnCanvas(channels) >= MIN_TEXT_CONTRAST) return accentColor.toLowerCase();
-
-    for (let step = 1; step <= 20; step++) {
-        const mix = step / 20;
-        const lifted = channels.map((value) => Math.round(value + (255 - value) * mix));
-        if (contrastOnCanvas(lifted) >= MIN_TEXT_CONTRAST) return toHex(lifted);
+export function resolveAccentPreset(preset?: AccentPreset, legacyHex?: string): AccentPreset {
+    if (preset !== undefined) {
+        if (!Object.hasOwn(ACCENT_PRESETS, preset))
+            throw new Error(`Invalid Stalux accent preset: ${preset}`);
+        return preset;
     }
-    return "#ffffff";
+    if (legacyHex === undefined) return DEFAULT_ACCENT_PRESET;
+    if (!/^#[\da-fA-F]{6}$/u.test(legacyHex))
+        throw new Error("Invalid legacy Stalux accent color; expected #RRGGBB");
+    const target = hue(legacyHex);
+    if (target === undefined) return DEFAULT_ACCENT_PRESET;
+    let nearest: AccentPreset = DEFAULT_ACCENT_PRESET;
+    let distance = Number.POSITIVE_INFINITY;
+    for (const name of Object.keys(ACCENT_PRESETS) as AccentPreset[]) {
+        const gap = Math.abs(target - (hue(ACCENT_PRESETS[name]) ?? 0));
+        const arc = Math.min(gap, 360 - gap);
+        if (arc < distance) {
+            nearest = name;
+            distance = arc;
+        }
+    }
+    return nearest;
 }
 
-/** Build the CSS custom properties shared by Stalux and its comment styles. */
-export function getAccentColorStyle(accentColor = DEFAULT_ACCENT_COLOR): string {
-    if (!ACCENT_COLOR_PATTERN.test(accentColor)) {
-        throw new Error(`Invalid Stalux accent color "${accentColor}". Expected #RRGGBB.`);
-    }
-
-    const hex = accentColor.slice(1);
-    const red = Number.parseInt(hex.slice(0, 2), 16);
-    const green = Number.parseInt(hex.slice(2, 4), 16);
-    const blue = Number.parseInt(hex.slice(4, 6), 16);
-    const rgb = `${red} ${green} ${blue}`;
-
+/** Build once into the static document; no visitor preference or hydration script. */
+export function getAccentColorStyle(preset: AccentPreset = DEFAULT_ACCENT_PRESET): string {
+    const color = ACCENT_PRESETS[resolveAccentPreset(preset)].toLowerCase();
+    const rgb = channels(color).join(" ");
     return [
-        `--stalux-accent-color: ${accentColor.toLowerCase()}`,
+        `--stalux-accent-color: ${color}`,
         `--stalux-accent-rgb: ${rgb}`,
-        `--accent-text: ${accentTextColor(accentColor)}`,
-        ...ACCENT_OPACITIES.map(
+        `--accent-text: ${color}`,
+        ...OPACITIES.map(
             (opacity) =>
-                `${productionStyleName(`--accent-${opacity}p`)}: rgb(${red} ${green} ${blue} / ${opacity / 100})`,
+                `${productionStyleName(`--accent-${opacity}p`)}: rgb(${rgb} / ${opacity / 100})`,
         ),
     ].join("; ");
 }

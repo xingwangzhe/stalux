@@ -1,6 +1,6 @@
 # Stalux 样式维护（UnoCSS）
 
-经典首页、极繁背景和运行时 accentColor 保持原有行为；文章使用正文优先的响应式布局。消费项目使用主题预编译的 CSS，不需要 UnoCSS，也不注入 Preflight/reset。
+经典首页和极繁背景保留，强调色在构建时从预设生成；文章使用正文优先的响应式布局。消费项目使用主题预编译的 CSS，不需要 UnoCSS，也不注入 Preflight/reset。
 
 ## 维护位置
 

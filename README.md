@@ -71,7 +71,7 @@ bun run dev
 
 ## Configuration
 
-Create the shared module at the project root. Set the optional six-digit color in `settings.site.accentColor`.
+Create the shared module at the project root. Choose an optional dark-canvas palette in `settings.site.accentPreset`.
 
 ```ts title="stalux.config.ts"
 import { defineStaluxConfig } from "@xingwangzhe/stalux/config";
@@ -79,13 +79,13 @@ import { defineStaluxConfig } from "@xingwangzhe/stalux/config";
 export default defineStaluxConfig({
     contentDir: "stalux",
     settings: {
-        site: { title: "My blog", description: "Notes", url: "https://example.com", timezone: "Asia/Shanghai" },
+        site: { title: "My blog", description: "Notes", url: "https://example.com", accentPreset: "amber", timezone: "Asia/Shanghai" },
         author: { name: "Alex", avatar: "/avatar.png", bio: "Writer" },
     },
 });
 ```
 
-`accentColor` accepts a six-digit HEX value and drives both the theme and Waline accents. See [Configuration](./docs/CONFIGURATION.md) for every field.
+Choose `amber` (default), `coral`, `jade`, `sky` or `violet` for prose, badges and Waline. The code-block palette stays independent. See [Configuration](./docs/CONFIGURATION.md) for every field.
 
 Install a compatible theme package and pass its export as the top-level `theme` option. See [Theme layouts and overrides](./docs/COMPONENTS.md).
 

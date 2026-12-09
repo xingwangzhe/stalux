@@ -198,8 +198,8 @@ export default defineStaluxConfig({
             url: "https://stalux.needhelp.icu",
             description:
                 "Blog theme Stalux - A professional display platform for content creators, supporting various customization features including comment system integration, friend link management, social media sharing, and rich SEO optimization options to make your content more attractive and discoverable.",
-            // Six-digit HEX shared by the site and Waline.
-            accentColor: "#FFD76A",
+            // Dark-canvas accent shared by the site and Waline.
+            accentPreset: "amber",
             timezone: "Asia/Shanghai",
             favicon: "/stalux.ico",
             canonical: "https://stalux.needhelp.icu",

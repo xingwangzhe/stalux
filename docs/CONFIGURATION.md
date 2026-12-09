@@ -60,7 +60,7 @@ site: {
     title: "我的博客",
     description: "站点描述",
     url: "https://example.com",
-    accentColor: "#FFD76A",
+    accentPreset: "violet",
     timezone: "Asia/Shanghai",
     favicon: "/favicon.ico",
     canonical: "https://example.com",
@@ -75,20 +75,28 @@ site: {
 | `lang` | 站点语言，驱动界面文案与 WebMCP 工具描述（`en` / `zh-CN` 等） |
 | `title` / `description` | 站点标题与默认描述，用于 SEO、RSS 和分享卡片 |
 | `url` | 站点绝对地址，用于 canonical、feed、sitemap 和分享图 |
-| `accentColor` | 主题强调色，六位 HEX，默认 `#FFD76A`；同时驱动 Waline 强调色。Markdown 原文、标签、分类、时间徽标和搜索高亮由强调色派生亮底深字 |
+| `accentPreset` | 暗色背景的强调色预设；默认 `amber`。同时用于文章和 Waline，代码块语法高亮不随它变化 |
 | `timezone` | 站点时区，用于解析无时区 frontmatter 日期和格式化输出 |
 | `favicon` | 站点图标路径 |
 | `canonical` | 可选 canonical 地址；不填时使用 `url` |
 | `weather` | 访客天气组件，见下文 |
 | `rss.limit` | RSS 与 Atom 输出的最新文章数量；省略时输出全部文章 |
 
-主题颜色也可以只在 `settings.site` 里改：
+### 暗色站点该选哪种？
 
-```ts title="stalux.config.ts · settings"
-site: {
-    accentColor: "#FFD76A"
-},
-```
+| 值 | 颜色 | 色值（仅作参考） |
+| --- | --- | --- |
+| `amber`（默认） | 琥珀金 | `#FFD76A` |
+| `coral` | 珊瑚红 | `#FFA4A0` |
+| `jade` | 翡翠绿 | `#83DFB1` |
+| `sky` | 天蓝 | `#87CFFF` |
+| `violet` | 淡紫 | `#CDBBFF` |
+
+这不是五种背景主题：页面始终为暗色。预设取彩虹中容易分辨的五个位置，没有收录纯蓝、深靛等在暗底上难读的原色，也没有把相近的黄和橙各做一套。正文链接始终带下划线；强调、引用、行内代码分别保留字重、侧边线和等宽字体。徽标和表头用亮底深字，围栏代码不套正文的强调色。
+
+旧配置不用立刻改。旧字段 `accentColor: "#RRGGBB"` 只作迁移输入，不会原样注入 CSS：按 RGB 色相环的最短距离选预设，近中性色（RGB 最大与最小通道差小于 12）回到琥珀金。新旧字段同时存在时以 `accentPreset` 为准。原金色、淡紫色会保留原值；新配置请直接写上表名称，拼错会在构建时报告。
+
+设计检查分别参考 WCAG 2.2 的[文本对比度](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum.html)、[非文本对比度](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html)和[颜色不能是唯一线索](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html)。普通字号按 4.5:1，识别控件所需的状态标记按 3:1；不是只比较强调色与纯黑。若自行覆写背景或 CSS，应重新检查实际叠色。
 
 ## 作者：`settings.author`
 

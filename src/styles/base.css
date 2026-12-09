@@ -38,6 +38,7 @@
     /* Reserve the classic scrollbar before content height changes across routes. */
     html {
         scrollbar-gutter: stable;
+        color-scheme: dark;
         /* Paint a stable dark canvas before the optional background image decodes. */
         background-color: var(--stalux-bg-color, #202020);
     }

@@ -5,7 +5,7 @@
  * 通过 z.discriminatedUnion("id") 联合为 config 集合。
  */
 import { z } from "astro/zod";
-import { DEFAULT_ACCENT_COLOR } from "../utils/accent-color.ts";
+import { ACCENT_PRESETS, type AccentPreset } from "../utils/accent-color.ts";
 
 // ---------------------------------------------------------------------------
 // 子 Schema（每个对应一个 config/*.yml 文件）
@@ -17,14 +17,12 @@ export const siteSchema = z.object({
     title: z.string().min(1, "site.title is required"),
     url: z.url("site.url must be a valid URL"),
     description: z.string().min(1, "site.description is required"),
+    accentPreset: z.enum(Object.keys(ACCENT_PRESETS) as AccentPreset[]).optional(),
+    // Read old configurations, but never render arbitrary colors.
     accentColor: z
         .string()
-        .regex(
-            /^#[\da-fA-F]{6}$/u,
-            `site.accentColor must be a six-digit HEX color such as ${DEFAULT_ACCENT_COLOR}`,
-        )
-        .optional()
-        .default(DEFAULT_ACCENT_COLOR),
+        .regex(/^#[\da-fA-F]{6}$/u, "Legacy site.accentColor must be #RRGGBB")
+        .optional(),
     seoTitle: z.string().min(1).optional(),
     timezone: z.string().optional().default("Asia/Shanghai"),
     weather: z.object({ enabled: z.boolean().optional().default(false) }).optional(),

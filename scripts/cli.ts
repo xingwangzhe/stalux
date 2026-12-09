@@ -34,7 +34,7 @@ export default defineStaluxConfig({
         "lang": "en",
         "title": "My Blog",
         "description": "A blog built with Stalux theme",
-        "accentColor": "#EAB308",
+        "accentPreset": "amber",
         "url": "https://example.com",
         "timezone": "Asia/Shanghai"
     },

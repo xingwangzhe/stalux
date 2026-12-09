@@ -37,11 +37,13 @@ import { defineStaluxConfig } from "@xingwangzhe/stalux/config";
 export default defineStaluxConfig({
     contentDir: "stalux",
     settings: {
-        site: { title: "My blog", description: "Notes", url: "https://example.com", timezone: "Asia/Shanghai" },
+        site: { title: "My blog", description: "Notes", url: "https://example.com", accentPreset: "amber", timezone: "Asia/Shanghai" },
         author: { name: "Alex", avatar: "/avatar.png", bio: "Writer" },
     },
 });
 ```
+
+示例使用默认琥珀金。换一种暗色系强调色只需更换 `accentPreset` 的名称，见[预设及旧配置迁移](./CONFIGURATION.md#暗色站点该选哪种)。
 
 在 Astro 配置中注册：
 

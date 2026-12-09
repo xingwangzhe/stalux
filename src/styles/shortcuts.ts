@@ -115,13 +115,13 @@ export const shortcutsByFeature: Record<StyleFeature, Record<string, string>> = 
         "stalux-random-container":
             "[transition:background-color_0.3s_ease,_border-color_0.3s_ease]",
         "stalux-random-header":
-            "flex justify-between items-center mb-[1em] pb-[0.75em] [border-bottom:2px_solid_rgba(0,_0,_0,_0.05)]",
-        "stalux-random-title": "m-0 font-semibold text-[1.1em] text-[var(--foreground-60p,_#333)]",
+            "flex justify-between items-center mb-[1em] pb-[0.75em] [border-bottom:2px_solid_var(--white-10p)]",
+        "stalux-random-title": "m-0 font-semibold text-[1.1em] text-ink-90",
         "stalux-random-refresh":
-            "stalux-flex-center p-0 cursor-pointer w-[2em] h-[2em] [border:none] rounded-[0.375em] [background:transparent] text-[var(--foreground-60p,_#333)] [transition:color_0.2s_ease]",
+            "stalux-flex-center p-0 cursor-pointer w-[2em] h-[2em] [border:none] rounded-[0.375em] [background:transparent] text-ink-90 [transition:color_0.2s_ease]",
         "stalux-random-list":
             "stalux-list-reset stalux-stack [gap:0.75em] [transition:opacity_0.3s_ease]",
-        "stalux-random-error": "text-[var(--accent-60p,_#e74c3c)]",
+        "stalux-random-error": "text-center p-[1em] text-[0.95em] text-[#ffb4ab]",
         "stalux-toc-title":
             "font-semibold m-[0_0_var(--space-xs)] text-stalux-base text-ink-90 pb-sm [border-bottom:var(--border-thin)_solid_var(--white-20p)]",
         "stalux-toc-list": "stalux-list-reset stalux-stack gap-sm",

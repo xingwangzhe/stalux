@@ -21,11 +21,13 @@ import { defineStaluxConfig } from "@xingwangzhe/stalux/config";
 export default defineStaluxConfig({
     contentDir: "stalux",
     settings: {
-        site: { title: "My blog", description: "Notes", url: "https://example.com", timezone: "Asia/Shanghai" },
+        site: { title: "My blog", description: "Notes", url: "https://example.com", accentPreset: "amber", timezone: "Asia/Shanghai" },
         author: { name: "Alex", avatar: "/avatar.png", bio: "Writer" },
     },
 });
 ```
+
+The optional `settings.site.accentPreset` picks a dark-canvas accent without changing code syntax colors. The bundled CLI starts with `amber`, which is also the fallback for an omitted setting. See the site basics guide below for the five names and legacy HEX migration.
 
 The schema definitions are in `src/schemas/config.ts`, using `z.discriminatedUnion("id")` to join them into a single `config` collection.
 

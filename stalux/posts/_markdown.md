@@ -31,7 +31,7 @@ cover: http://example.com/favicon.ico
 
 ### Inline formatting
 
-These examples use the site's `accentColor`. Shape, typeface and decoration make each marker recognizable even when the colors are similar.
+These examples use the site's dark `accentPreset`. Shape, typeface and decoration make each marker recognizable even when the colors are similar.
 
 | Marker | Source | Rendered |
 | --- | --- | --- |

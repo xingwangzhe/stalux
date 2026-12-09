@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest";
 import en from "../src/i18n/en.json" with { type: "json" };
 import zhCN from "../src/i18n/zh-CN.json" with { type: "json" };
 import { authorSchema, commentSchema, siteSchema } from "../src/schemas/config";
-import { getAccentColorStyle } from "../src/utils/accent-color";
 import { buildCCLink, buildCCName } from "../src/utils/cc";
 import { createTranslator } from "../src/utils/i18n";
 
@@ -20,7 +19,6 @@ describe("configuration schemas", () => {
             noindex: false,
             nofollow: false,
             favicon: "/favicon.ico",
-            accentColor: "#FFD76A",
         });
     });
 
@@ -67,16 +65,6 @@ describe("configuration schemas", () => {
             wordLimit: 200,
             pageSize: 10,
         });
-    });
-});
-
-describe("accent color tokens", () => {
-    it("derives the base color, RGB, and opacity variants", () => {
-        expect(getAccentColorStyle("#3366CC")).toContain("--stalux-accent-color: #3366cc");
-        expect(getAccentColorStyle("#3366CC")).toContain("--stalux-accent-rgb: 51 102 204");
-        expect(getAccentColorStyle("#3366CC")).toContain("--accent-50p: rgb(51 102 204 / 0.5)");
-        expect(getAccentColorStyle(undefined)).toContain("--stalux-accent-color: #ffd76a");
-        expect(() => getAccentColorStyle("#369")).toThrow();
     });
 });
 
