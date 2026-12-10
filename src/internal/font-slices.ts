@@ -60,6 +60,7 @@ const preparedFonts = new WeakMap<Buffer, FontSubsetter>();
 
 export interface FontInputs {
     fontBuffer: Buffer;
+    fontPath: string;
     /** Absolute path to the code font woff2 */
     codeNormal: string;
     /** Absolute path to the code italic woff2, if present */
@@ -121,6 +122,7 @@ export async function resolveFontInputs(
     );
     return {
         fontBuffer,
+        fontPath,
         codeNormal,
         codeItalic,
     };

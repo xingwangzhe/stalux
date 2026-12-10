@@ -73,9 +73,14 @@ bun run backgrounds:build
 | `node_modules/.astro/` | 字体子集、页面后处理、分享图、增量构建 |
 | `node_modules/.astro/stalux-page-output/` | 页面后处理结果 |
 | `node_modules/.astro/stalux-social-cards/` | OG 分享图 |
-| `node_modules/.astro/stalux-fonts/` | 字体分片输出 |
+| `node_modules/.astro/stalux-page-fonts/` | 生产页面字体子集 |
+| `node_modules/.astro/stalux-dev-page-fonts/` | 开发服务器按 HTML 请求生成的字体子集 |
 
 保留该目录可以跨构建复用；删除后会自动重建。Astro 的增量缓存 (`node_modules/.astro`) 如果未在 CI 恢复，会全量重建。
+
+### 开发服务器字体
+
+`bun run dev` 启动时不遍历页面。收到 Stalux 页面的 HTML 请求后，才按该页渲染出的文字生成文楷子集，页面和它的页眉、页脚共用这一份子集。未请求的路由不会生成子集；同一批字形复用缓存，正文加字后重新访问会拿到新的字体 URL。浏览器网络面板可筛选 `_stalux-dev-fonts`。生产构建仍使用独立的共享壳层和页面字体流程。
 
 ## 样式输出
 

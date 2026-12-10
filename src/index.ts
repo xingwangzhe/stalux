@@ -117,6 +117,7 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
                 injectScript,
                 updateConfig,
                 addDevToolbarApp,
+                addMiddleware,
                 config,
                 command,
                 logger,
@@ -322,7 +323,7 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
                     }
                 }
 
-                // 7. 字体：解析本地字体输入；壳层共享子集与页面正文字形在 build:done 阶段生成。
+                // 7. 字体：生产构建生成共享壳层与页面子集，dev 只处理当前 HTML 请求。
                 try {
                     const sliced = await resolveFontInputs(
                         Bun.fileURLToPath(config.root),
@@ -333,6 +334,33 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
                         updateConfig({
                             fonts: buildFontsConfig(sliced.codeNormal, sliced.codeItalic),
                         });
+                        if (command === "dev") {
+                            const entrypoint = new URL(
+                                "./internal/dev-page-font.ts",
+                                import.meta.url,
+                            );
+                            // Both entries are development-only: the font handler serves the same
+                            // content-addressed files produced by the HTML middleware.
+                            addMiddleware({ entrypoint, order: "pre" });
+                            injectRoute({
+                                pattern: "/_stalux-dev-fonts/[font].woff2",
+                                entrypoint,
+                                prerender: false,
+                            });
+                            updateConfig({
+                                vite: {
+                                    define: {
+                                        __STALUX_DEV_FONT_CONFIG__: JSON.stringify({
+                                            source: sliced.fontPath,
+                                            cache: path.join(
+                                                Bun.fileURLToPath(config.cacheDir),
+                                                "stalux-dev-page-fonts",
+                                            ),
+                                        }),
+                                    },
+                                },
+                            });
+                        }
                         fontsLogger.debug(
                             "injected code font via Astro Fonts API; page body subsets use native N-API",
                         );
