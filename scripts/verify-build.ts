@@ -1,6 +1,6 @@
 import path from "node:path";
 import { generate, parse as parseCss, walk as walkCss } from "css-tree";
-import { type DefaultTreeAdapterMap, parse } from "parse5";
+import { type DefaultTreeAdapterMap, parse, parseFragment } from "parse5";
 import packageJson from "../package.json" with { type: "json" };
 import { styleArtifactProblems } from "../src/internal/style-artifacts.ts";
 import { styleNames } from "../src/internal/style-names.generated.ts";
@@ -50,27 +50,53 @@ function verifyJsonLd(html: string, route: string): void {
 // Parse the rendered Markdown fixture so a renderer upgrade cannot silently
 // reintroduce a white canvas on the dark theme or drop a diagram.
 const mermaidFixture = parse(await read("posts/2cb4f19c/index.html"));
-const mermaidSvgs: DefaultTreeAdapterMap["element"][] = [];
-function collectMermaidSvgs(node: DefaultTreeAdapterMap["node"]): void {
+type Element = DefaultTreeAdapterMap["element"];
+const mermaidRoots: Element[] = [];
+const attribute = (node: Element, name: string) =>
+    node.attrs.find((item) => item.name.toLowerCase() === name)?.value ?? "";
+function collectMermaidRoots(node: DefaultTreeAdapterMap["node"]): void {
     if (
         "tagName" in node &&
-        node.tagName === "svg" &&
+        (node.tagName === "svg" || node.tagName === "img") &&
         node.attrs.some((attr) => attr.name === "id" && attr.value.startsWith("satteri-mermaid-"))
     ) {
-        mermaidSvgs.push(node);
+        mermaidRoots.push(node);
     }
-    if ("childNodes" in node) for (const child of node.childNodes) collectMermaidSvgs(child);
+    if ("childNodes" in node) for (const child of node.childNodes) collectMermaidRoots(child);
 }
-collectMermaidSvgs(mermaidFixture);
-assert(mermaidSvgs.length === 5, "Markdown fixture must contain five native Mermaid SVGs");
+collectMermaidRoots(mermaidFixture);
+assert(mermaidRoots.length === 5, "Markdown fixture must contain five Mermaid diagrams");
+assert(
+    mermaidRoots.some((node) => node.tagName === "img") &&
+        mermaidRoots.some((node) => node.tagName === "svg"),
+    "Markdown fixture must exercise both standalone and inline diagrams",
+);
 const mermaidIds = new Set<string>();
-for (const svg of mermaidSvgs) {
-    const attr = (name: string) =>
-        svg.attrs.find((item) => item.name.toLowerCase() === name)?.value ?? "";
-    const id = attr("id");
+for (const node of mermaidRoots) {
+    const id = attribute(node, "id");
     assert(!mermaidIds.has(id), "Mermaid SVG root IDs must be distinct");
     mermaidIds.add(id);
-    const bounds = attr("viewbox").split(/\s+/u).map(Number);
+    let svg = node;
+    if (node.tagName === "img") {
+        const src = attribute(node, "src");
+        const match = /^\/_astro\/mermaid-([a-f0-9]{24})\.svg$/u.exec(src);
+        assert(match, "Standalone Mermaid SVG must have a hashed asset URL");
+        assert(
+            attribute(node, "alt") && attribute(node, "loading") === "lazy",
+            "Mermaid image needs a label and lazy loading",
+        );
+        const asset = await read(src.slice(1));
+        const hash = new Bun.CryptoHasher("sha256").update(asset).digest("hex").slice(0, 24);
+        assert(hash === match[1], "Mermaid SVG contents must match the asset hash");
+        const [rootSvg] = parseFragment(asset).childNodes;
+        assert(
+            rootSvg && "tagName" in rootSvg && rootSvg.tagName === "svg",
+            "Mermaid asset must be an SVG",
+        );
+        assert(attribute(rootSvg, "id") === id, "Mermaid asset must match the image identifier");
+        svg = rootSvg;
+    }
+    const bounds = attribute(svg, "viewbox").split(/\s+/u).map(Number);
     assert(
         bounds.length === 4 &&
             bounds.every(Number.isFinite) &&
@@ -79,7 +105,7 @@ for (const svg of mermaidSvgs) {
         "Mermaid SVG viewBox must have finite positive dimensions",
     );
     assert(
-        /background-color:\s*transparent(?:;|$)/u.test(attr("style")),
+        /background-color:\s*transparent(?:;|$)/u.test(attribute(svg, "style")),
         "Default dark Mermaid diagrams must retain a transparent canvas",
     );
 }
