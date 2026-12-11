@@ -6,7 +6,6 @@ import { createSitemapIntegrations } from "./internal/sitemap-integration";
 import { optimizeStaticOutput } from "./internal/static-output";
 import { styleNames } from "./internal/style-names.generated.ts";
 import { swupDebugPlugin } from "./internal/swup-debug-plugin.ts";
-import { walineMarkdownSanitizerPlugin } from "./internal/waline-markdown-sanitizer.ts";
 /**
  * Stalux — Astro 博客主题集成入口
  *
@@ -147,7 +146,7 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
                           ),
                 );
 
-                // 1. 注入 Vite 别名 + 组件覆盖插件 + Vue 特性标记（Waline 依赖）
+                // 1. 注入 Vite 别名 + 组件覆盖插件
                 updateConfig({
                     // Reuse shared theme CSS across routes instead of embedding the full bundle.
                     // Respect callers that explicitly request inline styles.
@@ -174,7 +173,6 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
                                 "@swup/preload-plugin",
                                 "@swup/scroll-plugin",
                                 "@microsoft/clarity",
-                                "@waline/client",
                                 "@xingwangzhe/tags-cloud",
                                 "photoswipe",
                                 "photoswipe/lightbox",
@@ -197,7 +195,6 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
                         },
                         plugins: [
                             swupDebugPlugin(command === "dev" || Bun.env.STALUX_SWUP_DEBUG === "1"),
-                            walineMarkdownSanitizerPlugin(),
                             ...(command === "build"
                                 ? [markdownPropagationPlugin(), compactStylesPlugin(srcDir)]
                                 : []),
@@ -214,9 +211,6 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
                             __STALUX_DEBUG__: JSON.stringify(
                                 Bun.env.STALUX_DEBUG === "1" || Bun.argv.includes("--verbose"),
                             ),
-                            __VUE_OPTIONS_API__: true,
-                            __VUE_PROD_DEVTOOLS__: false,
-                            __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: false,
                             __STALUX_RUNTIME_CACHE_KEY__: JSON.stringify(runtimeCacheKey),
                         },
                     },

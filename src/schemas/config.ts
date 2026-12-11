@@ -177,13 +177,16 @@ export const commentSchema = z.object({
             lang: z.string().optional().default("zh-CN"),
             locale: z.unknown().optional(),
             emoji: z
-                .array(z.string())
+                .union([z.array(z.string()), z.boolean()])
                 .optional()
                 .default([
                     "https://unpkg.com/@waline/emojis@1.1.0/bilibili",
                     "https://unpkg.com/@waline/emojis@1.1.0/bmoji",
                 ]),
-            reaction: z.boolean().optional().default(false),
+            reaction: z
+                .union([z.boolean(), z.array(z.string())])
+                .optional()
+                .default(false),
             meta: z.array(z.string()).optional().default(["nick", "mail", "link"]),
             requiredMeta: z.array(z.string()).optional().default([]),
             login: z.string().optional().default("enable"),
@@ -191,12 +194,16 @@ export const commentSchema = z.object({
             turnstileKey: z.string().optional(),
             dark: z.union([z.string(), z.boolean()]).optional().default(true),
             noCopyright: z.boolean().optional().default(false),
+            noRss: z.boolean().optional().default(false),
             commentSorting: z.string().optional().default("latest"),
             imageUploader: z.unknown().optional(),
             highlighter: z.unknown().optional(),
             texRenderer: z.unknown().optional(),
             search: z.unknown().optional(),
-            wordLimit: z.number().optional().default(200),
+            wordLimit: z
+                .union([z.number(), z.tuple([z.number(), z.number()]), z.literal(false)])
+                .optional()
+                .default(200),
             pageSize: z.number().optional().default(10),
         })
         .optional(),

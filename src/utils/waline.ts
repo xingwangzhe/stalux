@@ -4,17 +4,18 @@ export interface WalineComponentProps {
     serverURL?: string | undefined;
     lang?: string;
     locale?: unknown;
-    emoji?: string[];
+    emoji?: string[] | boolean;
     requiredMeta?: string[];
-    reaction?: boolean;
+    reaction?: boolean | string[];
     meta?: string[];
-    wordLimit?: number;
+    wordLimit?: number | [number, number] | false;
     pageSize?: number;
     login?: string;
     recaptchaV3Key?: string | undefined;
     turnstileKey?: string | undefined;
     dark?: string | boolean;
     noCopyright?: boolean;
+    noRss?: boolean;
     commentSorting?: string;
     imageUploader?: unknown;
     highlighter?: unknown;
@@ -41,6 +42,7 @@ export function buildWalineProps(config: WalineSection): WalineComponentProps {
         turnstileKey: config.turnstileKey,
         dark: config.dark,
         noCopyright: config.noCopyright,
+        noRss: config.noRss,
         commentSorting: config.commentSorting,
         imageUploader: config.imageUploader,
         highlighter: config.highlighter,

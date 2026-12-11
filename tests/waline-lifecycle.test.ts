@@ -9,7 +9,7 @@ vi.mock("../src/scripts/page-runtime", () => ({
         state.mount = mount;
     },
 }));
-vi.mock("../src/scripts/waline-client", () => ({ mountWaline: state.load }));
+vi.mock("../src/components/stalux/comments/client", () => ({ mountWaline: state.load }));
 async function setup() {
     vi.resetModules();
     state.load.mockReset();
@@ -18,7 +18,7 @@ async function setup() {
     const retry = Object.assign(new EventTarget(), { hidden: true });
     const feedback = { hidden: true };
     const container = {
-        dataset: { walineConfig: btoa(JSON.stringify({ serverURL: "https://example.com" })) },
+        dataset: { walineConfig: JSON.stringify({ serverURL: "https://example.com" }) },
         querySelector: (s: string) => (s.includes("retry") ? retry : feedback),
         setAttribute: vi.fn(),
         removeAttribute: vi.fn(),
@@ -77,7 +77,7 @@ describe("Waline page lifecycle", () => {
         await settle();
         expect(state.load).not.toHaveBeenCalled();
     });
-    it("reloads the document after initialization failure and removes the retry listener on disposal", async () => {
+    it("retries after initialization failure and removes the retry listener on disposal", async () => {
         const page = await setup();
         state.load.mockImplementationOnce(() => {
             throw new Error("network");
@@ -88,11 +88,11 @@ describe("Waline page lifecycle", () => {
         expect(page.feedback.hidden).toBe(false);
         page.retry.dispatchEvent(new Event("click"));
         await settle();
-        expect(page.reload).toHaveBeenCalledTimes(1);
-        expect(state.load).toHaveBeenCalledTimes(1);
+        expect(page.reload).not.toHaveBeenCalled();
+        expect(state.load).toHaveBeenCalledTimes(2);
         page.dispose?.();
         page.retry.dispatchEvent(new Event("click"));
         await settle();
-        expect(page.reload).toHaveBeenCalledTimes(1);
+        expect(page.reload).not.toHaveBeenCalled();
     });
 });

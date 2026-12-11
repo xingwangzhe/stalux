@@ -154,7 +154,11 @@ comment: {
 },
 ```
 
-`enabled: false` 时不加载评论。Waline 会在接近视口时加载，在 Astro 换页前销毁，并在新页面重新挂载；资源加载失败时页面提供重新加载入口。评论正文与输入控件使用系统字体，代码使用系统等宽字体，避免继承构建期的 LXGW WenKai 页面字体子集。
+`enabled: false` 隐藏评论区。原生 Astro 评论组件复用 Waline 服务端和每页的评论路径。进入视口附近时才请求数据，离开页面时取消本页请求。评论正文与表单使用系统字体。
+
+现有配置沿用 `serverURL`、`lang`、`locale`、`meta`、`requiredMeta`、`login`、`commentSorting`、`wordLimit`、`pageSize`、`emoji`、`reaction`、`dark`、`noCopyright`、`noRss`、`recaptchaV3Key` 和 `turnstileKey`。用 `imageUploader: false` 关闭图片插入。表情使用 URL 预设包，默认文案提供简体中文和英语，其他语言可由 `locale` 提供文案。
+
+评论账号通过 Waline 弹窗登录。升级后已有用户需重新登录一次，登录令牌会绑定当前 Waline 服务地址。编辑器提供基础 Markdown 预览，Waline 仍负责已提交评论的服务端渲染。原客户端的运行时 `highlighter`、`texRenderer`、外部 GIF 搜索和自定义上传回调需要单独实现。
 
 ## 统计与自定义 head：`settings.head`
 

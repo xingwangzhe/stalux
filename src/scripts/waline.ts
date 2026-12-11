@@ -1,3 +1,4 @@
+import type { CommentsConfig } from "../components/stalux/comments/config";
 import { createClientLogger } from "./logger";
 import { registerPageLifecycle } from "./page-runtime";
 
@@ -14,10 +15,7 @@ registerPageLifecycle("waline", () => {
 
     let decoded: unknown;
     try {
-        const bytes = Uint8Array.from(atob(container.dataset.walineConfig ?? ""), (character) =>
-            character.charCodeAt(0),
-        );
-        decoded = JSON.parse(new TextDecoder().decode(bytes));
+        decoded = JSON.parse(container.dataset.walineConfig ?? "");
     } catch (error) {
         logger.warn(
             `config decoding failed (${error instanceof Error ? error.name : "unknown error"})`,
@@ -44,10 +42,10 @@ registerPageLifecycle("waline", () => {
         if (feedback) feedback.hidden = true;
         observer?.disconnect();
         observer = undefined;
-        void import("./waline-client")
+        void import("../components/stalux/comments/client")
             .then(({ mountWaline }) => {
                 if (disposed || !commentElement.isConnected) return;
-                destroy = mountWaline(decoded, commentElement);
+                destroy = mountWaline(decoded as unknown as CommentsConfig, container);
                 logger.debug("comment widget initialized near viewport");
             })
             .catch((error) => {
@@ -63,8 +61,7 @@ registerPageLifecycle("waline", () => {
                 if (!disposed) container.removeAttribute("aria-busy");
             });
     };
-    const reloadPage = () => window.location.reload();
-    retry?.addEventListener("click", reloadPage);
+    retry?.addEventListener("click", load);
 
     if ("IntersectionObserver" in window) {
         observer = new IntersectionObserver(
@@ -82,7 +79,7 @@ registerPageLifecycle("waline", () => {
     return () => {
         disposed = true;
         observer?.disconnect();
-        retry?.removeEventListener("click", reloadPage);
+        retry?.removeEventListener("click", load);
         destroy?.();
     };
 });

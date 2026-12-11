@@ -1,0 +1,282 @@
+.wc {
+    --wc-text: #262334;
+    --wc-muted: #554d66;
+    --wc-accent: #624c8f;
+    --wc-surface: rgb(255 255 255 / 0.92);
+    --wc-editor: rgb(255 255 255 / 0.5);
+    --wc-border: rgb(70 49 101 / 0.26);
+    --wc-tint: rgb(98 76 143 / 0.13);
+    container-type: inline-size;
+    margin-block: clamp(1.5rem, 4vw, 3rem) 1rem;
+    min-inline-size: 0;
+    color: var(--wc-text);
+    font:
+        1rem / 1.55 system-ui,
+        sans-serif;
+    overflow-wrap: anywhere;
+    color-scheme: light;
+}
+
+.wc[data-dark="true"] {
+    --wc-text: #f5f1fb;
+    --wc-muted: #d3ccdf;
+    --wc-accent: var(--accent-text, #ded0fb);
+    --wc-surface: rgb(26 23 33 / 0.9);
+    --wc-editor: rgb(15 13 20 / 0.45);
+    --wc-border: rgb(225 215 244 / 0.27);
+    --wc-tint: rgb(var(--stalux-accent-rgb, 174 150 224) / 0.22);
+    color-scheme: dark;
+}
+
+@media (prefers-color-scheme: dark) {
+    .wc[data-dark="auto"] {
+        --wc-text: #f5f1fb;
+        --wc-muted: #d3ccdf;
+        --wc-accent: var(--accent-text, #ded0fb);
+        --wc-surface: rgb(26 23 33 / 0.9);
+        --wc-editor: rgb(15 13 20 / 0.45);
+        --wc-border: rgb(225 215 244 / 0.27);
+        --wc-tint: rgb(var(--stalux-accent-rgb, 174 150 224) / 0.22);
+        color-scheme: dark;
+    }
+}
+
+.wc * {
+    box-sizing: border-box;
+}
+.wc [hidden] {
+    display: none !important;
+}
+.wc h2 {
+    margin-block: 0 1.5rem;
+    text-align: center;
+    color: var(--wc-accent);
+}
+.wc h3 {
+    margin: 0;
+    font-size: 1.15rem;
+}
+.wc a {
+    color: var(--wc-accent);
+}
+.wc :where(button, input, textarea) {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    color: inherit;
+    font: inherit;
+}
+.wc :where(button, a, input, textarea):focus-visible {
+    outline: 2px solid var(--wc-accent);
+    outline-offset: 3px;
+}
+.wc button {
+    min-block-size: 36px;
+    padding: 0.3rem 0.65rem;
+    border-radius: 0.5rem;
+    border: 1px solid transparent;
+    background: transparent;
+    cursor: pointer;
+}
+.wc button:disabled {
+    opacity: 0.65;
+    cursor: wait;
+}
+.wc button:is(.wc-submit, .wc-more, [aria-pressed="true"]) {
+    border-color: var(--wc-border);
+    background: var(--wc-tint);
+    color: var(--wc-accent);
+}
+@media (hover: hover) {
+    .wc button:not(:disabled):hover {
+        background: var(--wc-tint);
+    }
+}
+@media (pointer: coarse) {
+    .wc button {
+        min-block-size: 44px;
+    }
+}
+.wc-panel,
+.wc-card {
+    padding: clamp(0.75rem, 3cqi, 1.2rem);
+    border: 1px solid var(--wc-border);
+    background: var(--wc-surface);
+    border-radius: 0.8rem;
+    min-inline-size: 0;
+}
+.wc fieldset {
+    padding: 0;
+    margin: 0;
+    border: 0;
+    min-inline-size: 0;
+}
+.wc .wc-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+    gap: 0.6rem;
+    margin-block-end: 0.75rem;
+}
+.wc-meta label {
+    font-size: 0.875rem;
+}
+.wc :where(input:not([type="file"]), textarea, .wc-preview) {
+    display: block;
+    inline-size: 100%;
+    border: 1px solid var(--wc-border);
+    border-radius: 0.55rem;
+    padding: 0.55rem 0.65rem;
+    background: var(--wc-editor);
+    font-size: 1rem;
+}
+.wc :where(textarea, .wc-preview) {
+    min-block-size: 8rem;
+}
+.wc textarea {
+    resize: vertical;
+}
+.wc .wc-bar,
+.wc .wc-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.3rem 0.5rem;
+}
+.wc .wc-bar {
+    justify-content: space-between;
+    margin-block-start: 0.6rem;
+}
+.wc .wc-identity {
+    margin-block-end: 0.6rem;
+    justify-content: space-between;
+}
+.wc .wc-user {
+    display: flex;
+    align-items: center;
+    gap: 0.55rem;
+    min-inline-size: 0;
+}
+.wc .wc-avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    aspect-ratio: 1;
+    overflow: clip;
+    border-radius: 50%;
+    background: var(--wc-tint);
+    color: var(--wc-accent);
+    font-weight: 700;
+}
+.wc .wc-avatar img {
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    object-fit: cover;
+}
+.wc .wc-list-header {
+    margin-block: 1.35rem 0.6rem;
+}
+.wc-card {
+    margin-block: 0.65rem;
+}
+.wc-card :is(header, footer, time, small) {
+    color: var(--wc-muted);
+    font-size: 0.875rem;
+}
+.wc-card time {
+    white-space: nowrap;
+}
+.wc-card strong {
+    color: var(--wc-accent);
+}
+.wc-card header {
+    align-items: start;
+}
+.wc-replies {
+    margin-block-start: 0.7rem;
+    padding-inline-start: clamp(0.35rem, 1.5cqi, 1rem);
+    border-inline-start: 2px solid var(--wc-border);
+}
+.wc-replies .wc-card {
+    background: transparent;
+    margin-block-end: 0;
+}
+.wc :where(.wc-content p, .wc-content ul, .wc-content ol, .wc-content blockquote, .wc-content pre) {
+    margin-block: 0.65rem;
+}
+.wc-content :where(img, table, pre, math) {
+    max-inline-size: 100%;
+}
+.wc-content :where(table, pre, math[display="block"]) {
+    display: block;
+    overflow: auto;
+}
+.wc-content :where(img) {
+    block-size: auto;
+    margin: 0;
+    vertical-align: middle;
+}
+.wc-content :where(pre, code) {
+    font-family: ui-monospace, monospace;
+}
+.wc-content :where(blockquote) {
+    padding-inline-start: 0.7rem;
+    border-inline-start: 2px solid var(--wc-border);
+}
+.wc output,
+.wc [data-status],
+.wc-credit {
+    color: var(--wc-muted);
+    font-size: 0.875rem;
+}
+.wc [data-status]:empty {
+    display: none;
+}
+.wc .wc-more {
+    margin-block: 0.6rem;
+}
+.wc-credit {
+    display: block;
+    text-align: end;
+}
+.wc .wc-emoji {
+    inline-size: min(28rem, 92vw);
+    position: fixed;
+    inset: auto 0 1rem;
+    margin-inline: auto;
+    max-inline-size: min(28rem, 92vw);
+    max-block-size: min(55dvh, 19rem);
+    overflow: auto;
+    border-radius: 0.75rem;
+    border: 1px solid var(--wc-border);
+    background: var(--wc-surface);
+    color: var(--wc-text);
+    padding: 0.5rem;
+}
+.wc-emoji img,
+.wc-reaction img {
+    display: inline-block;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    object-fit: contain;
+    margin: 0;
+}
+.wc [data-reactions] {
+    margin-block-end: 0.75rem;
+}
+@container (max-width: 28rem) {
+    .wc .wc-panel > .wc-identity {
+        justify-content: start;
+    }
+    .wc .wc-bar > .wc-row:last-child {
+        margin-inline-start: auto;
+    }
+    .wc .wc-list-header > .wc-row:last-child {
+        margin-inline-start: 0;
+    }
+}
+.wc .wc-feeds {
+    color: var(--wc-muted);
+    font-size: 0.875rem;
+}

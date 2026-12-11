@@ -1,0 +1,172 @@
+---
+import { getCollection } from "astro:content";
+import { getSiteData } from "@utils/config-utils";
+import { createTranslator } from "@utils/i18n";
+import { toRoutePath } from "@utils/public-routes";
+import { type CommentsProps, normalizeConfig } from "./config";
+import "./comments.css";
+
+type Props = CommentsProps;
+const site = getSiteData(await getCollection("config"));
+const { t } = createTranslator(site.lang || "zh-CN");
+const config = normalizeConfig(Astro.props, {
+    path: toRoutePath(Astro.url.pathname),
+    lang: site.lang || "zh-CN",
+});
+const messages = config?.messages;
+---
+
+{config && messages && (
+    <section
+        id="waline-container"
+        class="wc"
+        data-stalux-module="comments"
+        data-waline-config={JSON.stringify(config)}
+        data-dark={typeof config.dark === "boolean" ? String(config.dark) : "auto"}
+        aria-labelledby="wc-title"
+    >
+        <h2 id="wc-title">{t("comment.title")}</h2>
+        <div id="waline-comment" data-nosnippet>
+            <fieldset data-reactions class="wc-row" hidden aria-label={messages.reactionTitle} />
+            <form class="wc-panel" hidden>
+                <div class="wc-row wc-identity">
+                    <div data-profile class="wc-user" hidden />
+                    <span data-login-required hidden>
+                        {messages.loginRequired}
+                    </span>
+                    {config.login !== "disable" && (
+                        <button type="button" data-login>
+                            {messages.login}
+                        </button>
+                    )}
+                </div>
+                <fieldset data-guest class="wc-meta" hidden={config.meta.length === 0}>
+                    {config.meta.map((field) => (
+                        <label>
+                            {messages[field]}
+                            <input
+                                name={field}
+                                type={
+                                    field === "mail" ? "email" : field === "link" ? "url" : "text"
+                                }
+                                autocomplete={
+                                    field === "mail"
+                                        ? "email"
+                                        : field === "link"
+                                          ? "url"
+                                          : "nickname"
+                                }
+                                maxlength={field === "link" ? 2048 : 255}
+                                required={config.requiredMeta.includes(field)}
+                            />
+                        </label>
+                    ))}
+                </fieldset>
+                <div data-operation class="wc-row" hidden>
+                    <span data-operation-label />
+                    <button type="button" data-cancel>
+                        {messages.cancelReply}
+                    </button>
+                </div>
+                <fieldset data-editor>
+                    <textarea
+                        name="comment"
+                        rows="5"
+                        aria-label={messages.placeholder}
+                        placeholder={messages.placeholder}
+                        required
+                    />
+                    <div id="wc-preview" data-preview class="wc-content wc-preview" hidden />
+                    <div class="wc-bar">
+                        <div class="wc-row">
+                            <button
+                                data-toggle-preview
+                                type="button"
+                                aria-controls="wc-preview"
+                                aria-pressed="false"
+                            >
+                                {messages.preview}
+                            </button>
+                            {config.emoji.length > 0 && (
+                                <button type="button" popovertarget="wc-emoji">
+                                    {messages.emoji}
+                                </button>
+                            )}
+                            {config.imageUploader && (
+                                <>
+                                    <input
+                                        data-file
+                                        type="file"
+                                        accept="image/png,image/jpeg,image/gif,image/webp,image/avif"
+                                        hidden
+                                    />
+                                    <button data-image type="button">
+                                        {messages.uploadImage}
+                                    </button>
+                                </>
+                            )}
+                        </div>
+                        <div class="wc-row">
+                            <output data-count aria-label={messages.wordLimit.split(".")[0]} />
+                            <button class="wc-submit" type="submit">
+                                {messages.submit}
+                            </button>
+                        </div>
+                    </div>
+                    {config.turnstileKey && <div data-captcha />}
+                </fieldset>
+                {config.emoji.length > 0 && (
+                    <fieldset id="wc-emoji" class="wc-emoji" popover aria-label={messages.emoji} />
+                )}
+                <p data-status role="status" />
+            </form>
+            <div class="wc-bar wc-list-header" data-list-header hidden>
+                <h3 data-total>{messages.comment}</h3>
+                <fieldset class="wc-row" aria-label={messages.comment}>
+                    {(["oldest", "latest", "hottest"] as const).map((order) => (
+                        <button
+                            type="button"
+                            data-order={order}
+                            aria-pressed={config.sort === order}
+                        >
+                            {messages[order]}
+                        </button>
+                    ))}
+                </fieldset>
+            </div>
+            <p data-waline-feedback role="status">
+                {messages.loading}
+            </p>
+            <div data-list />
+            <button class="wc-more" type="button" data-more hidden>
+                {messages.more}
+            </button>
+            <button class="wc-more" type="button" data-waline-retry hidden>
+                {messages.retry}
+            </button>
+            {!config.noRss && (
+                <div class="wc-row wc-feeds">
+                    <a
+                        href={`${config.serverURL}/api/comment/rss?path=${encodeURIComponent(config.path)}`}
+                        rel="noreferrer"
+                    >
+                        {messages.rssPost}
+                    </a>
+                    <a href={`${config.serverURL}/api/comment/rss`} rel="noreferrer">
+                        {messages.rss}
+                    </a>
+                </div>
+            )}
+            {!config.noCopyright && (
+                <small class="wc-credit">
+                    Powered by{" "}
+                    <a href="https://waline.js.org/" rel="noopener noreferrer">
+                        Waline
+                    </a>
+                </small>
+            )}
+        </div>
+    </section>
+)}
+
+<script src="../../../scripts/waline.ts"></script>
