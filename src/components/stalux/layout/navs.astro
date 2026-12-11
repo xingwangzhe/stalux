@@ -69,14 +69,12 @@ const navs = navsConfig?.items ?? [];
             )}
         </ul>
     </div>
-    <dialog id="stalux-mobile-navigation" aria-label={t("nav.main")}>
-        <div class="stalux-mobile-nav-panel" data-ref="stalux-mobile-nav-panel">
-            <form method="dialog">
-                <button type="submit" class="stalux-nav-link" aria-label={t("nav.close")} autofocus>
-                    {CloseIcon && <CloseIcon size={20} aria-hidden="true" />}
-                </button>
-            </form>
-        </div>
+    <dialog id="stalux-mobile-navigation" aria-label={t("nav.main")} closedby="any">
+        <form method="dialog">
+            <button type="submit" class="stalux-nav-link" aria-label={t("nav.close")} autofocus>
+                {CloseIcon && <CloseIcon size={20} aria-hidden="true" />}
+            </button>
+        </form>
     </dialog>
 </nav>
 {__STALUX_ORAMA_ENABLED__ && <Search />}
@@ -100,33 +98,25 @@ const navs = navsConfig?.items ?? [];
 }
 #stalux-mobile-navigation {
     position: fixed;
-    inset: 0;
-    box-sizing: border-box;
-    width: 100%;
-    height: 100%;
-    max-width: none;
-    max-height: none;
-    padding: 0;
-    margin: 0;
-    border: 0;
-    background: transparent;
-    color: inherit;
-    overflow: hidden;
-}
-#stalux-mobile-navigation::backdrop {
-    background: rgb(0 0 0 / 0.6);
-}
-.stalux-mobile-nav-panel {
+    inset: 0 auto 0 0;
     box-sizing: border-box;
     width: min(220px, calc(100% - 1rem));
     height: 100%;
+    max-width: none;
+    max-height: none;
     padding: 0.5rem 1rem 2rem;
+    margin: 0;
+    border: 0;
+    color: inherit;
     overflow-y: auto;
     background: rgb(24 24 24 / 0.84);
     backdrop-filter: blur(20px);
 }
+#stalux-mobile-navigation::backdrop {
+    background: rgb(0 0 0 / 0.6);
+}
 @media (prefers-reduced-motion: no-preference) {
-    #stalux-mobile-navigation[open] .stalux-mobile-nav-panel {
+    #stalux-mobile-navigation[open] {
         animation: stalux-nav-slide-in 160ms ease-out;
     }
 }

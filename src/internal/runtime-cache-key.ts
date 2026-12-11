@@ -4,7 +4,7 @@ declare const __STALUX_RUNTIME_CACHE_KEY__: string;
 
 export function hashRuntimeSources(sources: ReadonlyArray<readonly [string, string]>): string {
     const hash = new Bun.CryptoHasher("sha256");
-    for (const [name, contents] of [...sources].sort(([left], [right]) =>
+    for (const [name, contents] of sources.toSorted(([left], [right]) =>
         left.localeCompare(right),
     )) {
         hash.update(name);

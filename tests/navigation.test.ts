@@ -21,7 +21,7 @@ beforeEach(async () => {
                 <div>
                     <ul data-ref="stalux-nav-list"><li><button data-ref="stalux-search-btn"></button></li></ul>
                 </div>
-                <dialog id="stalux-mobile-navigation"><div data-ref="stalux-mobile-nav-panel"></div></dialog>
+                <dialog id="stalux-mobile-navigation" closedby="any"></dialog>
             </nav>
         </header>
         <template data-stalux-search></template>
@@ -64,7 +64,7 @@ it("moves the same list into the native dialog and restores it on close", () => 
     expect(toggle?.getAttribute("aria-expanded")).toBe("false");
 });
 
-it("updates the sticky offset when the header height changes", () => {
+it("publishes the actual header height for CSS offsets", () => {
     const header = document.querySelector("header");
     onResize(
         [
@@ -78,7 +78,9 @@ it("updates the sticky offset when the header height changes", () => {
         ] as ResizeObserverEntry[],
         {} as ResizeObserver,
     );
-    expect(document.documentElement.style.getPropertyValue("--stalux-nav-offset")).toBe("78px");
+    expect(document.documentElement.style.getPropertyValue("--stalux-site-header-height")).toBe(
+        "62px",
+    );
 });
 
 it("responds immediately to a cold search and cancels it on navigation", async () => {

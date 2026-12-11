@@ -7,7 +7,6 @@ const siteHeader = document.querySelector<HTMLElement>(".stalux-site-header");
 const navList = document.querySelector<HTMLElement>("[data-ref='stalux-nav-list']");
 const navToggle = document.querySelector<HTMLButtonElement>("[data-ref='stalux-nav-toggle']");
 const drawer = document.querySelector<HTMLDialogElement>("#stalux-mobile-navigation");
-const panel = drawer?.querySelector("[data-ref='stalux-mobile-nav-panel']");
 const mobileNav = window.matchMedia("(max-width: 600px)");
 const searchLoading = document.querySelector<HTMLDialogElement>("[data-stalux-search-loading]");
 const retrySearch = searchLoading?.querySelector<HTMLButtonElement>("[data-search-retry]");
@@ -16,7 +15,7 @@ let searchModule: typeof import("./search-dialog") | undefined;
 let searchAttempt: AbortController | undefined;
 let searchReady = false;
 
-if (siteNav && siteHeader && navList && navToggle && drawer && panel) {
+if (siteNav && siteHeader && navList && navToggle && drawer) {
     const desktopContainer = navList.parentElement;
     const sentinel = document.querySelector("[data-stalux-nav-sentinel]");
     if (sentinel) {
@@ -27,7 +26,7 @@ if (siteNav && siteHeader && navList && navToggle && drawer && panel) {
     }
 
     navToggle.addEventListener("click", () => {
-        panel.append(navList);
+        drawer.append(navList);
         drawer.showModal();
         navToggle.setAttribute("aria-expanded", "true");
     });
@@ -36,15 +35,21 @@ if (siteNav && siteHeader && navList && navToggle && drawer && panel) {
         desktopContainer?.append(navList);
         navToggle.setAttribute("aria-expanded", "false");
     });
-    // The dialog fills the viewport; the panel is its only interactive child.
-    // A pointer drag beginning inside the panel must not dismiss the dialog.
-    let pressedOutside = false;
-    drawer.addEventListener("pointerdown", (event) => {
-        pressedOutside = event.target === drawer;
-    });
+    if (!("closedBy" in HTMLDialogElement.prototype)) {
+        const isOutside = ({ clientX, clientY }: MouseEvent) => {
+            const { left, right, top, bottom } = drawer.getBoundingClientRect();
+            return clientX < left || clientX >= right || clientY < top || clientY >= bottom;
+        };
+        let pressedOutside = false;
+        drawer.addEventListener("pointerdown", (event) => {
+            pressedOutside = isOutside(event);
+        });
+        drawer.addEventListener("click", (event) => {
+            if (pressedOutside && isOutside(event)) drawer.close();
+            pressedOutside = false;
+        });
+    }
     drawer.addEventListener("click", (event) => {
-        if (pressedOutside && event.target === drawer) drawer.close();
-        pressedOutside = false;
         if (event.target instanceof Element) {
             const link = event.target.closest<HTMLAnchorElement>("a[data-ref='stalux-nav-link']");
             if (link?.pathname === location.pathname) drawer.close();
@@ -58,9 +63,8 @@ if (siteNav && siteHeader && navList && navToggle && drawer && panel) {
         const header = entries.find(({ target }) => target === siteHeader);
         const height = header?.borderBoxSize[0]?.blockSize;
         if (height !== undefined) {
-            const style = document.documentElement.style;
+            const { style } = document.documentElement;
             style.setProperty("--stalux-site-header-height", `${Math.round(height)}px`);
-            style.setProperty("--stalux-nav-offset", `${Math.round(height) + 16}px`);
         }
     });
     resize.observe(siteHeader, { box: "border-box" });

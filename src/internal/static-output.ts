@@ -173,9 +173,13 @@ export async function optimizeStaticOutput({
         const document = parsed?.document ?? parse(before, { sourceCodeLocationInfo: true });
         if (parsed) reusedParses++;
         const emitHtml = createHtmlMutationEmitter(before, document, siteOrigin, trailingSlash);
-        promoteCodeStyles(document);
-        containMermaidSvgs(document);
-        combineMermaidStyles(document);
+        if (before.includes("expressive-code")) promoteCodeStyles(document);
+        if (before.includes("satteri-mermaid-")) {
+            // Styles are scoped to the renderer's wrapper; combine them before adding
+            // the layout-containment box between that wrapper and its SVG.
+            combineMermaidStyles(document);
+            containMermaidSvgs(document);
+        }
         // Fresh Astro output has no injected font markup. Restored
         // HTML can contain it, so only walk when a marker is present.
         if (/data-stalux-(?:page-font|shared-font-preload)/iu.test(before)) {

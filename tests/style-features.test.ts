@@ -98,4 +98,12 @@ describe("precompiled feature styles", () => {
         expect(cards.css).toContain(".stalux-card-post");
         expect(cards.css).not.toContain(".stalux-footer");
     });
+
+    it("keeps link-card declarations and accidental utilities out of the shared artifact", () => {
+        const read = (name: string) =>
+            readFileSync(new URL(`../src/styles/${name}.css`, import.meta.url), "utf8");
+        expect(read("generated")).not.toMatch(/\.stalux-link-(?:card|shell)\b|\.fixed\{/u);
+        expect(read("generated-links")).toContain(".stalux-link-shell");
+        expect(read("generated-links")).toContain(".stalux-link-card");
+    });
 });

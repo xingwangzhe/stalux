@@ -1,8 +1,12 @@
 import type { StyleSpec } from "../rule-utils.ts";
 
 export const linksStyles: StyleSpec[] = [
-    [".stalux-link-shell", "w-full min-w-0", {}],
-    [".stalux-link-card-content", "", { transition: "transform 200ms ease" }],
+    [".stalux-link-shell", "relative block w-full min-w-0 max-w-full", {}],
+    [
+        ".stalux-link-card-content",
+        "box-border min-w-0 max-w-full",
+        { transition: "transform 200ms ease" },
+    ],
     [".stalux-link-shell:hover .stalux-link-card-content", "", { transform: "translateY(-2px)" }],
     [
         ".stalux-links",
@@ -14,25 +18,25 @@ export const linksStyles: StyleSpec[] = [
         ".stalux-links",
         "",
         { "grid-template-columns": "repeat(4, minmax(0, 1fr))" },
-        "@media (1100px <= width <= 1399px)",
+        "@media (1100px <= width < 1400px)",
     ],
     [
         ".stalux-links",
         "",
         { "grid-template-columns": "repeat(3, minmax(0, 1fr))" },
-        "@media (768px <= width <= 1099px)",
+        "@media (768px <= width < 1100px)",
     ],
     [
         ".stalux-links",
         "gap-[16px]",
         { "grid-template-columns": "repeat(2, minmax(0, 1fr))" },
-        "@media (480px <= width <= 767px)",
+        "@media (480px <= width < 768px)",
     ],
     [
         ".stalux-links",
         "gap-[14px] m-[20px_auto]",
         { "grid-template-columns": "1fr" },
-        "@media (max-width: 479px)",
+        "@media (width < 480px)",
     ],
     [
         ".stalux-link-shell:hover",
@@ -41,6 +45,13 @@ export const linksStyles: StyleSpec[] = [
             background: "var(--white-05p)",
             "box-shadow": "var(--card-box-shadow-hover)",
         },
+    ],
+    [".stalux-link-shell:focus-visible > *", "", { "box-shadow": "var(--card-box-shadow-hover)" }],
+    [
+        ".stalux-link-card, .stalux-link-card-content, .stalux-link-card-avatar img",
+        "",
+        { transform: "none !important" },
+        "@media (prefers-reduced-motion: reduce)",
     ],
     [
         ".stalux-link-card-avatar img",

@@ -31,7 +31,7 @@
 
 ## 编译与消费
 
-源码开发使用 `@unocss/astro` 且 `injectEntry: false`；`scripts/build-styles.ts` 使用现有 Vite/UnoCSS 编译主题。common 扫描组件、布局、页面、脚本并排除其他功能 shortcuts，各功能使用明确的 shortcuts 与状态规则清单。跨功能共享能力进入 common，其余由使用该功能的组件导入；prose/math 和 Waline 独立生成。
+`scripts/build-styles.ts` 直接把各功能的 shortcuts 与状态规则清单交给 UnoCSS，随后用 Lightning CSS 和统一的浏览器目标压缩。模板、注释和文章中的同名词语不会生成规则。跨功能共享能力进入 common，其余由使用该功能的组件导入。prose/math 和 Waline 从原生 CSS 独立生成。每组样式使用相同的 CSS 层级顺序。
 
 构建、validate、打包前运行 `bun run styles:build`。默认外部 CSS 可缓存，尊重消费者显式设置的 `inlineStylesheets: "always"`。消费者自编的 utility 由自己的工具链处理，原有组件覆盖接口保持兼容。
 
@@ -121,7 +121,7 @@
 
 ## 生产名称转换
 
-`styles:build` 先编译 CSS，再生成 `src/internal/style-names.generated.ts`。映射由主题源码决定，不扫描消费项目内容；同一版本实体安装和模板模式一致。不要手改生成映射。开发时使用原名，生产通过 `compact-styles` 的提前 transform 钩子在 Astro 编译之前转换。不要对最终 dist 资源直接改名，否则会破坏资源哈希、脚本选择器和增量路由引用。
+`styles:build` 先编译 CSS，再生成 `src/internal/style-names.generated.ts`。私有 class、变量和动画使用紧凑的短名，供 HTML、CSS 和脚本共用。主题源码决定映射，同一版本的实体安装和模板模式共用。开发时使用原名，生产通过 `compact-styles` 的提前 transform 钩子在 Astro 编译之前转换。Vite 生成的主题样式文件使用 `[hash].css`，统一处理资源引用和内容哈希。
 
 新动态名称必须通过 `productionStyleName()` 解析，或改成稳定的 `data-*` 行为钩子。HTML 模板字符串只转换真实样式属性，CSS 经语法树转换；`data-ref` 值不能作为 class 重命名。不要增加 `[class*="..."]` 等依赖名称片段的规则，卡片链接使用 `data-stalux-card`。映射、转换器和 CSS targets 进入 runtime cache key，防止恢复引用旧资源的页面。
 

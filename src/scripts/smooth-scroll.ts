@@ -28,10 +28,7 @@ export function glideToTop(): PageGlide {
     const element = document.scrollingElement ?? document.documentElement;
     const startTop = Math.max(0, element.scrollTop || window.scrollY || 0);
     const startLeft = Math.max(0, element.scrollLeft || window.scrollX || 0);
-    let resolve = () => {};
-    const promise = new Promise<void>((done) => {
-        resolve = done;
-    });
+    const { promise, resolve } = Promise.withResolvers<void>();
     if (
         startTop < 1 ||
         typeof requestAnimationFrame !== "function" ||

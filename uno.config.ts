@@ -1,4 +1,4 @@
-import { defineConfig, presetWind3, type StaticShortcut, transformerDirectives } from "unocss";
+import { defineConfig, presetWind3, type StaticShortcut } from "unocss";
 import { componentRules } from "./src/styles/features.ts";
 import { componentShortcuts } from "./src/styles/shortcuts.ts";
 
@@ -37,8 +37,6 @@ export default defineConfig({
             ["sm", "md", "lg", "full"].map((key) => [`stalux-${key}`, `var(--radius-${key})`]),
         ),
     },
-    transformers: [transformerDirectives({ throwOnMissing: true })],
-    content: { filesystem: ["src/{components,layouts,pages}/**/*.astro"] },
     outputToCssLayers: { cssLayerName: (layer) => (layer === "default" ? "utilities" : layer) },
     layers: { components: -1, default: 0 },
     rules: [

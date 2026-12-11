@@ -157,6 +157,7 @@
         --stalux-scrollbar-track: #2a2a2a;
         --stalux-site-header-min-height: 3.75rem;
         --stalux-site-header-height: var(--stalux-site-header-min-height);
+        --stalux-nav-offset: calc(var(--stalux-site-header-height) + 1rem);
         --stalux-text-shadow: var(--stalux-accent-color) 0.08rem 0.08rem 0.18rem;
         --stalux-accent-color: #ffd76a;
         --stalux-accent-rgb: 255 215 106;
@@ -548,7 +549,6 @@
     .stalux-main,
     .stalux-post-page,
     .stalux-post-layout > *,
-    .stalux-link-card-content,
     .stalux-word-list-item,
     .stalux-word-card {
         min-width: 0;
@@ -557,16 +557,6 @@
     }
     .stalux-main {
         overflow-wrap: anywhere;
-    }
-    .stalux-link-shell {
-        display: block;
-        min-width: 0;
-        max-width: 100%;
-    }
-    .stalux-link-card {
-        box-sizing: border-box;
-        max-width: 100%;
-        width: 100%;
     }
     .stalux-category-shell {
         min-width: 0;
@@ -580,13 +570,11 @@
         display: block;
     }
     .stalux-post-card-shell,
-    .stalux-category-shell,
-    .stalux-link-shell {
+    .stalux-category-shell {
         position: relative;
     }
     .stalux-post-card,
     .stalux-category-card,
-    .stalux-link-card,
     .stalux-word-card {
         transition:
             transform 200ms ease,
@@ -594,8 +582,7 @@
             border-color 200ms ease,
             box-shadow 200ms ease;
     }
-    :is(.stalux-post-card-shell, .stalux-category-shell):focus-within > *,
-    .stalux-link-shell:focus-visible > * {
+    :is(.stalux-post-card-shell, .stalux-category-shell):focus-within > * {
         box-shadow: var(--card-box-shadow-hover);
     }
     :is(button, summary, [role="button"]):focus-visible {
@@ -611,12 +598,9 @@
         }
         .stalux-post-card,
         .stalux-category-card,
-        .stalux-link-card,
-        .stalux-link-card-content,
         .stalux-card-post-cover img,
         .stalux-category-icon,
-        .stalux-author-figure img,
-        .stalux-link-card-avatar img {
+        .stalux-author-figure img {
             transform: none !important;
         }
     }

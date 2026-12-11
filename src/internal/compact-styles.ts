@@ -360,6 +360,25 @@ export function compactStylesPlugin(srcDir: string): Plugin {
     return {
         name: "stalux:compact-styles",
         enforce: "pre",
+        outputOptions(options) {
+            const naming = options.assetFileNames;
+            if (typeof naming !== "function") return;
+            return {
+                ...options,
+                assetFileNames(asset) {
+                    const pattern = naming(asset);
+                    if (!asset.names.some((name) => name.endsWith(".css"))) return pattern;
+                    // Keep Astro's asset directory and content hash. Compact only
+                    // its default stylesheet basename, leaving custom templates alone.
+                    const name = asset.names[0]?.split("@_@");
+                    const basename = name?.[1] ? name[0] : "[name]";
+                    const suffix = `/${basename}.[hash][extname]`;
+                    return pattern.endsWith(suffix)
+                        ? `${pattern.slice(0, -suffix.length)}/[hash][extname]`
+                        : pattern;
+                },
+            };
+        },
         transform: {
             order: "pre",
             async handler(code, id) {

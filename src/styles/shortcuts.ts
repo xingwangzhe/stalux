@@ -30,7 +30,7 @@ export const shortcutsByFeature: Record<StyleFeature, Record<string, string>> = 
         "stalux-category-card":
             "relative stalux-stack overflow-hidden h-fit p-lg bg-[var(--surface-glass)] rounded-[0.8rem] text-ink-full shadow-stalux [transition:transform_220ms_ease,_background-color_220ms_ease]",
         "stalux-category-content": "[flex:1] pr-[40px]",
-        categoryCount: "m-0 text-ink-60 text-stalux-small",
+        "stalux-category-count": "m-0 text-ink-60 text-stalux-small",
         "stalux-categoryheader":
             "flex no-underline relative items-center w-full h-full text-ink-full",
         "stalux-category-icon":
@@ -81,7 +81,7 @@ export const shortcutsByFeature: Record<StyleFeature, Record<string, string>> = 
         "stalux-card-post-title": "m-0 leading-[1.35] [overflow-wrap:anywhere]",
         "stalux-card-post-description": "m-0 text-ink-70 leading-[1.6] [overflow-wrap:anywhere]",
         "stalux-post-card":
-            "box-border cursor-pointer h-full bg-[var(--card-bg)] rounded-stalux-lg shadow-stalux p-lg [transition:transform_220ms_cubic-bezier(0.22,_0.72,_0.22,_1)] gap-lg",
+            "box-border cursor-pointer h-full text-inherit no-underline bg-[var(--card-bg)] rounded-stalux-lg shadow-stalux p-lg [transition:transform_220ms_cubic-bezier(0.22,_0.72,_0.22,_1)] gap-lg",
         "stalux-card-post-cover": "block overflow-hidden shrink-0 h-[180px] rounded-stalux-md mb-2",
         "stalux-card-post-meta": "m-0 [gap:0.6rem]",
         "stalux-card-time": "m-0 inline-flex [gap:0.45rem]",
@@ -106,7 +106,7 @@ export const shortcutsByFeature: Record<StyleFeature, Record<string, string>> = 
             "grid box-border w-full p-[0_1rem] list-none [grid-template-columns:repeat(auto-fill,_minmax(min(180px,_100%),_1fr))] [gap:20px] m-[30px_auto] max-w-[1600px]",
         "stalux-link-list-item": "flex min-w-0 w-full",
         "stalux-link-card":
-            "stalux-stack no-underline stalux-glass rounded-[10px] p-[16px] [color:#fff] min-h-[200px] box-border w-full min-w-0 [overflow:visible] [transition:transform_220ms_ease,_background-color_220ms_ease,_border-color_220ms_ease] shadow-stalux",
+            "stalux-stack no-underline stalux-glass rounded-[10px] p-[16px] [color:#fff] min-h-[200px] box-border w-full min-w-0 max-w-full [overflow:visible] [transition:transform_220ms_ease,_background-color_220ms_ease,_border-color_220ms_ease] shadow-stalux",
         // <figure> 自带 UA 外边距，这里把间距收敛成单一 margin 简写
         "stalux-link-card-avatar": "m-[0_0_12px] flex justify-center",
         "stalux-link-card-content": "text-center stalux-stack [flex:1]",

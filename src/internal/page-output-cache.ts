@@ -25,7 +25,7 @@ export async function createPageOutputCache(
     const hash = new Bun.CryptoHasher("sha256").update("stalux-page-output-v2\0");
     if (font) hash.update(font);
     if (contentKey) hash.update("\0content-key\0").update(contentKey);
-    for (const dependency of [...dependencies].sort()) {
+    for (const dependency of dependencies.toSorted()) {
         hash.update(dependency).update("\0");
         hash.update(await Bun.file(dependency).bytes()).update("\0");
     }

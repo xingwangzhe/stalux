@@ -226,13 +226,6 @@ const settle = (promise?: PromiseLike<unknown>): Promise<void> =>
         () => undefined,
         () => undefined,
     );
-function completion() {
-    let resolve = () => {};
-    const promise = new Promise<void>((done) => {
-        resolve = done;
-    });
-    return { promise, resolve };
-}
 
 /** A route transition never captures a long article, list, or off-screen heading. */
 export function getRouteMotionTarget(focus: HTMLElement | null): HTMLElement | null {
@@ -284,9 +277,9 @@ export function prepareRouteMotion(event: RouteMotionEvent): RouteMotion {
 
     // Installation is a separate gate: before-swap consumers must not mistake
     // the gap before Swup's incoming animation hook for a completed transition.
-    const installed = completion();
-    const animationDone = completion();
-    const canceled = completion();
+    const installed = Promise.withResolvers<void>();
+    const animationDone = Promise.withResolvers<void>();
+    const canceled = Promise.withResolvers<void>();
     const running = new Set<Animation>();
     let started = false;
     let disposed = false;

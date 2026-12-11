@@ -1,6 +1,5 @@
 // @ts-check
 
-import UnoCSS from "@unocss/astro";
 import { defineConfig } from "astro/config";
 import Sonda from "sonda/vite";
 // 使用本地 stalux 集成（注入路由、Vite 别名、Orama、satteri 插件等）
@@ -54,7 +53,6 @@ export default defineConfig({
     // sitemap / expressive-code / markdown 插件（math、photoswipe、mermaid、字数统计、特性标记）
     // 均由 stalux 集成打包注入，这里只透传自定义选项。
     integrations: [
-        UnoCSS({ injectReset: false, injectEntry: false }),
         stalux({
             ...blogConfig,
             orama: { cjk: true },
