@@ -4,6 +4,12 @@
     initial-value: 1;
 }
 
+@property --stalux-site-header-height {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 60px;
+}
+
 @layer base {
     /* 全局设置 */
     html,

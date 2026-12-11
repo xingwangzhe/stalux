@@ -62,10 +62,14 @@ if (siteNav && siteHeader && navList && navToggle && drawer) {
     const resize = new ResizeObserver((entries) => {
         const header = entries.find(({ target }) => target === siteHeader);
         const height = header?.borderBoxSize[0]?.blockSize;
-        if (height !== undefined) {
-            const { style } = document.documentElement;
-            style.setProperty("--stalux-site-header-height", `${Math.round(height)}px`);
-        }
+        if (height === undefined) return;
+
+        const property = "--stalux-site-header-height";
+        const measured = `${Math.round(height)}px`;
+        const root = document.documentElement;
+        // Registered lengths resolve rem to px. Avoid invalidating styles for an unchanged offset.
+        if (getComputedStyle(root).getPropertyValue(property).trim() !== measured)
+            root.style.setProperty(property, measured);
     });
     resize.observe(siteHeader, { box: "border-box" });
 }
