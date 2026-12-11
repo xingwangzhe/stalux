@@ -7,6 +7,7 @@ export interface CachedFontAsset {
 
 export interface CachedPageOutput {
     html: string;
+    codeStyle?: string | undefined;
     font?: CachedFontAsset | undefined;
     laterFont?: CachedFontAsset | undefined;
     diagrams?: string[] | undefined;
@@ -61,6 +62,8 @@ export async function createPageOutputCache(
                 if (typeof record.html !== "string" || digest(record.html) !== record.digest)
                     return undefined;
                 if (!Array.isArray(record.assets)) return undefined;
+                if (record.codeStyle !== undefined && typeof record.codeStyle !== "string")
+                    return undefined;
                 for (const [asset, expected] of record.assets) {
                     if ((await assetDigest(asset)) !== expected) return undefined;
                 }
@@ -87,6 +90,7 @@ export async function createPageOutputCache(
                     return undefined;
                 return {
                     html: record.html,
+                    codeStyle: record.codeStyle,
                     font: record.font,
                     laterFont: record.laterFont,
                     diagrams: record.diagrams,

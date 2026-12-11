@@ -6,6 +6,7 @@ import type { AstroIntegrationLogger } from "astro";
 import { parse } from "parse5";
 import { describeError } from "../utils/diagnostics";
 import { forEachBounded } from "./bounded-tasks.ts";
+import { createCodeFontStyles } from "./code-font-styles";
 import {
     clearPageFontSubsets,
     readLinkedStylesheetText,
@@ -105,6 +106,7 @@ export async function optimizeStaticOutput({
         [
             ...[
                 "internal/static-output.ts",
+                "internal/code-font-styles.ts",
                 "internal/font-slices.ts",
                 "internal/image-dimensions.ts",
                 "internal/html-images.ts",
@@ -138,6 +140,7 @@ export async function optimizeStaticOutput({
     let pageFontSubsetCacheHits = 0;
     let externalDiagrams = 0;
     const diagrams = createMermaidOutput(outDir, cacheDir);
+    const codeStyles = createCodeFontStyles(outDir, path.join(cacheDir, "stalux-code-styles"));
     const fontWrites = new Map<string, Promise<number>>();
     function emitFont(filename: string, sourcePath: string): Promise<number> {
         let write = fontWrites.get(filename);
@@ -159,7 +162,11 @@ export async function optimizeStaticOutput({
         const parsed = parsedPages.take(entry);
         const before = parsed?.html ?? (await Bun.file(output).text());
         const cached = await outputCache.get(entry, before);
-        if (cached && (!cached.diagrams?.length || (await diagrams.restore(cached.diagrams)))) {
+        if (
+            cached &&
+            (!cached.diagrams?.length || (await diagrams.restore(cached.diagrams))) &&
+            (!cached.codeStyle || (await codeStyles.restore(cached.codeStyle)))
+        ) {
             if (cached.font && pageFontData) {
                 await emitFont(cached.font.filename, cached.font.sourcePath);
                 if (cached.laterFont)
@@ -272,6 +279,9 @@ export async function optimizeStaticOutput({
                 if (laterFont) await emitFont(laterFont.filename, laterFont.sourcePath);
             }
         }
+        const codeStyle = before.includes("Google Sans Code-")
+            ? await codeStyles.move(document, dependencies)
+            : undefined;
         const after = emitHtml(priorityImage);
         if (after !== before) {
             await Bun.write(output, after);
@@ -282,6 +292,7 @@ export async function optimizeStaticOutput({
             before,
             {
                 html: after,
+                codeStyle,
                 font: cachedFont,
                 laterFont,
                 diagrams: pageDiagrams,
