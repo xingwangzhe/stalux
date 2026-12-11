@@ -37,7 +37,7 @@ import { forEachBounded } from "./bounded-tasks";
 /** Full font input path (relative to project root or package) */
 const FONT_INPUT = "src/assets/fonts/LXGWWenKai-Regular.woff2";
 
-/** Code font input paths (variable fonts, registered as-is, no slicing) */
+/** Code font input paths (variable normal and italic faces) */
 const CODE_FONT_INPUT = "src/assets/fonts/GoogleSansCode.woff2";
 const CODE_FONT_ITALIC_INPUT = "src/assets/fonts/GoogleSansCode-Italic.woff2";
 

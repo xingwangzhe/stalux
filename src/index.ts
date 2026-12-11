@@ -1,5 +1,6 @@
 /// <reference path="./env.d.ts" />
 import { readBuildSettings } from "./internal/build-settings";
+import { codeFontVariants } from "./internal/code-font";
 import { compactStylesPlugin } from "./internal/compact-styles.ts";
 import { modernCssTargets } from "./internal/modern-css.ts";
 import { createSitemapIntegrations } from "./internal/sitemap-integration";
@@ -19,7 +20,7 @@ import { swupDebugPlugin } from "./internal/swup-debug-plugin.ts";
 import path from "node:path";
 import { mermaidHast, mermaidMdast } from "@xingwangzhe/satteri-mermaid";
 import { photoswipe } from "@xingwangzhe/satteri-photoswipe";
-import type { AstroIntegration } from "astro";
+import type { AstroIntegration, AstroIntegrationLogger } from "astro";
 import { fontProviders } from "astro/config";
 import type { StaluxOptions } from "./config";
 import { expressiveCode } from "./expressive-code";
@@ -43,10 +44,15 @@ import { temml } from "./plugins/satteri-temml";
 import { describeError } from "./utils/diagnostics";
 
 // 代码字体通过 Astro Fonts API 注入；正文字体由 native N-API 生成共享壳层与页面子集。
-function buildFontsConfig(codeNormal: string, codeItalic?: string) {
+async function buildFontsConfig(
+    logger: AstroIntegrationLogger,
+    cacheDir: string,
+    codeNormal: string,
+    codeItalic?: string,
+) {
+    const normal = await codeFontVariants(codeNormal, cacheDir, logger);
     return [
         {
-            // 代码：Google Sans Code 可变字体，原样注册，不切片
             provider: fontProviders.local(),
             name: "Google Sans Code",
             cssVariable: "--font-code",
@@ -55,11 +61,7 @@ function buildFontsConfig(codeNormal: string, codeItalic?: string) {
             optimizedFallbacks: true,
             options: {
                 variants: [
-                    {
-                        weight: "100 900",
-                        style: "normal",
-                        src: [codeNormal],
-                    },
+                    ...normal,
                     ...(codeItalic
                         ? [{ weight: "100 900", style: "italic", src: [codeItalic] }]
                         : []),
@@ -326,7 +328,12 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
                     if (sliced) {
                         bodyFont = sliced.fontBuffer;
                         updateConfig({
-                            fonts: buildFontsConfig(sliced.codeNormal, sliced.codeItalic),
+                            fonts: await buildFontsConfig(
+                                fontsLogger,
+                                Bun.fileURLToPath(new URL("stalux-code-fonts/", config.cacheDir)),
+                                sliced.codeNormal,
+                                sliced.codeItalic,
+                            ),
                         });
                         if (command === "dev") {
                             const entrypoint = new URL(
