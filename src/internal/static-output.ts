@@ -1,5 +1,6 @@
 import { existsSync } from "node:fs";
 import { createRequire } from "node:module";
+import { availableParallelism } from "node:os";
 import path from "node:path";
 import type { AstroIntegrationLogger } from "astro";
 import { parse } from "parse5";
@@ -288,8 +289,12 @@ export async function optimizeStaticOutput({
             [...dependencies],
         );
     };
-    // Bound I/O concurrency without retaining the entire site's HTML in memory.
-    await forEachBounded(pageEntries, 4, processPage);
+    // Each active page keeps its HTML tree alive while native font jobs run.
+    const concurrency =
+        pageFontData && availableParallelism() >= 8 && process.availableMemory() >= 512 * 1024 ** 2
+            ? 8
+            : 4;
+    await forEachBounded(pageEntries, concurrency, processPage);
     if (pageFontData) {
         await clearPageFontSubsets(pageFontOutputDir, new Set(fontWrites.keys()));
     }
@@ -313,7 +318,7 @@ export async function optimizeStaticOutput({
     if (externalDiagrams > 0)
         logger.info(`externalized ${externalDiagrams} static Mermaid diagrams`);
     logger.info(
-        `HTML postprocessing ${(performance.now() - started).toFixed(1)}ms; cache ${cacheHits}/${pageEntries.length}`,
+        `HTML postprocessing ${(performance.now() - started).toFixed(1)}ms; cache ${cacheHits}/${pageEntries.length}; concurrency ${concurrency}`,
     );
     // Covers are emitted here rather than only while a page is
     // post-processed: a cached page skips that pass entirely but its
