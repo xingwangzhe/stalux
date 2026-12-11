@@ -154,7 +154,6 @@ async function loadSearchUi(clockIcon: string) {
     const [component, { default: stylesheet }] = await Promise.all([
         import("@orama/wc-components/dist/components/orama-search-box.js"),
         import("@orama/wc-components/dist/orama-ui/orama-ui.css?inline"),
-        engine.ready(),
     ]);
     const style = document.createElement("style");
     style.textContent = stylesheet.replace(
@@ -164,7 +163,8 @@ async function loadSearchUi(clockIcon: string) {
     document.head.append(style);
     const client = {
         async search({ term = "" }: { term?: string }) {
-            const { terms } = searchInput(term);
+            const { term: query, terms } = searchInput(term);
+            if (!query) return { count: 0, hits: [] };
             const hits = await engine.searchPreview(term);
             return {
                 count: hits.length,
@@ -250,11 +250,36 @@ export async function openSearchDialog(signal: AbortSignal) {
         },
     };
     box.linksTarget = "_self";
-    // WC components 0.8.1 calls the core adapter's search() directly when chat is disabled.
-    box.oramaCoreClientInstance = client as NonNullable<typeof box.oramaCoreClientInstance>;
     box.resultMap = { path: "url" };
     const dictionary = anchor.dataset.searchDictionary;
     if (dictionary) box.dictionary = JSON.parse(dictionary);
+    const failure = document.createElement("p");
+    failure.setAttribute("role", "alert");
+    failure.style.cssText = "margin:.5rem 1rem;color:var(--text-color-primary)";
+    failure.textContent = box.dictionary?.errorMessage ?? "Search failed. Please try again.";
+    let revision = 0;
+    box.shadowRoot?.addEventListener(
+        "input",
+        () => {
+            revision++;
+            failure.remove();
+        },
+        { capture: true },
+    );
+    // WC components logs rejected queries without displaying an error in this modal.
+    box.oramaCoreClientInstance = {
+        async search(options: Parameters<typeof client.search>[0]) {
+            const current = ++revision;
+            failure.remove();
+            try {
+                return await client.search(options);
+            } catch (error) {
+                if (box.open && current === revision)
+                    box.shadowRoot?.querySelector("orama-modal .main")?.prepend(failure);
+                throw error;
+            }
+        },
+    } as NonNullable<typeof box.oramaCoreClientInstance>;
     if (box.shadowRoot) {
         attachResultMetadata(box.shadowRoot);
         enableModalClose(box.shadowRoot, anchor);

@@ -5,11 +5,11 @@ import { openSearchDialog } from "../src/scripts/search-dialog";
 
 const setup = vi.hoisted(() => ({
     ready: vi.fn(async () => {}),
-    search: vi.fn(async () => []),
+    searchPreview: vi.fn(async (_term: string) => []),
     defineCustomElement: vi.fn(),
 }));
 vi.mock("../src/scripts/orama-client", () => ({
-    createOramaSearch: () => ({ ready: setup.ready, search: setup.search }),
+    createOramaSearch: () => ({ ready: setup.ready, searchPreview: setup.searchPreview }),
 }));
 vi.mock("@orama/wc-components/dist/components/orama-search-box.js", () => ({
     defineCustomElement: setup.defineCustomElement,
@@ -39,8 +39,32 @@ it("opens exactly one official Orama modal without a wrapper", async () => {
         },
     });
     expect(document.querySelector("dialog")).toBeNull();
-    expect(setup.ready).toHaveBeenCalledTimes(1);
+    expect(setup.ready).not.toHaveBeenCalled();
+    expect(setup.searchPreview).not.toHaveBeenCalled();
     expect(setup.defineCustomElement).toHaveBeenCalledTimes(1);
+});
+
+it("starts searching after a nonblank query and allows another query after a failure", async () => {
+    document.body.innerHTML =
+        "<template data-stalux-search><orama-search-box data-stalux-search></orama-search-box></template>";
+    await openSearchDialog(new AbortController().signal);
+    const box = document.querySelector<
+        HTMLElement & {
+            oramaCoreClientInstance: {
+                search(options: { term?: string }): Promise<{ count: number; hits: unknown[] }>;
+            };
+        }
+    >("orama-search-box");
+    expect(box).not.toBeNull();
+    const client = box?.oramaCoreClientInstance;
+    expect(await client?.search({})).toEqual({ count: 0, hits: [] });
+    expect(await client?.search({ term: ' "　 " ' })).toEqual({ count: 0, hits: [] });
+    expect(setup.searchPreview).not.toHaveBeenCalled();
+
+    setup.searchPreview.mockRejectedValueOnce(new Error("Index unavailable"));
+    await expect(client?.search({ term: '"Bun runtime"' })).rejects.toThrow("Index unavailable");
+    await expect(client?.search({ term: "Astro" })).resolves.toEqual({ count: 0, hits: [] });
+    expect(setup.searchPreview.mock.calls).toEqual([['"Bun runtime"'], ["Astro"]]);
 });
 
 it("keeps a dialog closed when opening was cancelled by navigation", async () => {

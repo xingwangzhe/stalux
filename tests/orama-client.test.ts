@@ -29,7 +29,8 @@ it("shares one packaged corpus across modal and WebMCP callers and retries stale
     const modal = createOramaSearch("/blog");
     const tools = createOramaSearch("/blog");
     expect(modal).toBe(tools);
-    await expect(modal.ready()).rejects.toThrow();
+    expect(fetcher).not.toHaveBeenCalled();
+    await expect(modal.searchPreview('"准确搜索"')).rejects.toThrow();
     const [hits, [post]] = await Promise.all([
         modal.search('"准确搜索"'),
         tools.search("", "corpus"),
