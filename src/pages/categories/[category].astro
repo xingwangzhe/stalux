@@ -1,11 +1,17 @@
 ---
-import { type CollectionEntry, getCollection } from "astro:content";
+import { getCollection } from "astro:content";
 import PostList from "@components/stalux/posts/postList.astro";
 import TagHeader from "@components/stalux/tags/tagHeader.astro";
 import Stalux from "@layouts/Stalux.astro";
 import { getSiteData } from "@utils/config-utils";
 import { createTranslator } from "@utils/i18n";
-import { buildTaxonomyStaticPaths } from "@utils/taxonomy";
+import {
+    buildTaxonomyStaticPaths,
+    getTaxonomyPosts,
+    type TaxonomyPageProps,
+} from "@utils/taxonomy";
+
+type Props = TaxonomyPageProps;
 
 const configEntries = await getCollection("config");
 const siteConfig = getSiteData(configEntries);
@@ -14,31 +20,25 @@ export function getStaticPaths() {
     return buildTaxonomyStaticPaths("categories");
 }
 
-interface Props {
-    category: string;
-    count: number;
-    posts: CollectionEntry<"posts">[];
-    lastUpdateDate: string;
-}
-
-const props = Astro.props as Props;
+const { name } = Astro.props;
+const posts = await getTaxonomyPosts("categories", name);
 ---
 
 <Stalux
-    title={`${t("taxonomy.category")}: ${props.category} | ${siteConfig.title}`}
+    title={`${t("taxonomy.category")}: ${name} | ${siteConfig.title}`}
     description={t("taxonomy.browseCategory", {
         title: siteConfig.title,
-        category: props.category,
-        count: props.count,
+        category: name,
+        count: posts.length,
     })}
 >
     <section id="swup-taxonomy">
         <TagHeader
             typeKey="category"
             type={t("taxonomy.category")}
-            name={props.category}
-            count={props.count}
+            name={name}
+            count={posts.length}
         />
-        <PostList posts={props.posts} />
+        <PostList posts={posts} />
     </section>
 </Stalux>

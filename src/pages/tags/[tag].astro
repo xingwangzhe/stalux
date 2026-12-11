@@ -1,11 +1,17 @@
 ---
-import { type CollectionEntry, getCollection } from "astro:content";
+import { getCollection } from "astro:content";
 import PostList from "@components/stalux/posts/postList.astro";
 import TagHeader from "@components/stalux/tags/tagHeader.astro";
 import Stalux from "@layouts/Stalux.astro";
 import { getSiteData } from "@utils/config-utils";
 import { createTranslator } from "@utils/i18n";
-import { buildTaxonomyStaticPaths } from "@utils/taxonomy";
+import {
+    buildTaxonomyStaticPaths,
+    getTaxonomyPosts,
+    type TaxonomyPageProps,
+} from "@utils/taxonomy";
+
+type Props = TaxonomyPageProps;
 
 const configEntries = await getCollection("config");
 const siteConfig = getSiteData(configEntries);
@@ -15,27 +21,21 @@ export function getStaticPaths() {
     return buildTaxonomyStaticPaths("tags");
 }
 
-interface Props {
-    tag: string;
-    count: number;
-    posts: CollectionEntry<"posts">[];
-    lastUpdateDate: string;
-}
-
-const props = Astro.props as Props;
+const { name } = Astro.props;
+const posts = await getTaxonomyPosts("tags", name);
 ---
 
 <Stalux
-    title={`${t("taxonomy.tag")}: ${props.tag} | ${siteConfig.title}`}
+    title={`${t("taxonomy.tag")}: ${name} | ${siteConfig.title}`}
     description={t("taxonomy.browseTag", {
         title: siteConfig.title,
-        tag: props.tag,
-        count: props.count,
+        tag: name,
+        count: posts.length,
     })}
-    noindex={props.count < 3}
+    noindex={posts.length < 3}
 >
     <section id="swup-taxonomy">
-        <TagHeader typeKey="tag" type={t("taxonomy.tag")} name={props.tag} count={props.count} />
-        <PostList posts={props.posts} />
+        <TagHeader typeKey="tag" type={t("taxonomy.tag")} name={name} count={posts.length} />
+        <PostList posts={posts} />
     </section>
 </Stalux>

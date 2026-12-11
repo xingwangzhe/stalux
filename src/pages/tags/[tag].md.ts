@@ -1,11 +1,14 @@
-import type { CollectionEntry } from "astro:content";
 import {
     getSite,
     isMarkdownExportEnabled,
     loadConfig,
     renderTaxonomyPageMd,
 } from "@utils/ai-discovery";
-import { buildTaxonomyStaticPaths } from "@utils/taxonomy";
+import {
+    buildTaxonomyStaticPaths,
+    getTaxonomyPosts,
+    type TaxonomyPageProps,
+} from "@utils/taxonomy";
 import type { APIRoute } from "astro";
 
 export const prerender = true;
@@ -22,12 +25,10 @@ export const GET: APIRoute = async (context) => {
     const exportMd = isMarkdownExportEnabled(config);
     if (!exportMd) return new Response(null, { status: 404 });
 
-    const { tag, posts } = context.props as {
-        tag: string;
-        posts: CollectionEntry<"posts">[];
-    };
+    const { name } = context.props as TaxonomyPageProps;
+    const posts = await getTaxonomyPosts("tags", name);
     const site = getSite(config, context.site?.toString());
-    const text = renderTaxonomyPageMd(tag, posts, site, "tags", exportMd);
+    const text = renderTaxonomyPageMd(name, posts, site, "tags", exportMd);
     return new Response(text, {
         headers: {
             "Content-Type": "text/markdown; charset=utf-8",

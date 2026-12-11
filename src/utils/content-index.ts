@@ -28,6 +28,10 @@ export interface PostContentIndex<T> {
 }
 
 interface IndexablePost {
+    id?: string | undefined;
+    filePath?: string | undefined;
+    digest?: string | number | undefined;
+    body?: string | undefined;
     data: {
         abbrlink: string | number;
         date: string;
@@ -71,6 +75,7 @@ function addToTaxonomy<T extends IndexablePost>(
 
 function finalizeTaxonomy<T extends IndexablePost>(
     source: ReadonlyMap<string, MutableTaxonomyBucket<T>>,
+    revisions: ReadonlyMap<T, string>,
 ): ReadonlyMap<string, TaxonomyBucket<T>> {
     return new Map(
         [...source].map(([name, bucket]) => [
@@ -79,10 +84,9 @@ function finalizeTaxonomy<T extends IndexablePost>(
                 name,
                 posts: bucket.posts,
                 latestTime: bucket.latestTime,
-                cacheKey: bucket.posts
-                    .map((post) => post.data.updated ?? post.data.date)
-                    .sort()
-                    .join("|"),
+                cacheKey: Bun.hash(
+                    bucket.posts.map((post) => revisions.get(post)).join("|"),
+                ).toString(36),
             },
         ]),
     );
@@ -114,6 +118,7 @@ export function buildPostContentIndex<T extends IndexablePost>(
     const tags = new Map<string, MutableTaxonomyBucket<T>>();
     const categories = new Map<string, MutableTaxonomyBucket<T>>();
     const neighbors = new Map<string, PostNeighbors<T>>();
+    const revisions = new Map<T, string>();
 
     for (const [index, post] of posts.entries()) {
         const abbrlink = String(post.data.abbrlink);
@@ -121,6 +126,14 @@ export function buildPostContentIndex<T extends IndexablePost>(
             throw new Error(`Duplicate post abbrlink: ${abbrlink}`);
         }
         byAbbrlink.set(abbrlink, post);
+        // A taxonomy page renders metadata, and component overrides may read the full entry.
+        const source = JSON.stringify([
+            post.id,
+            post.filePath,
+            post.data,
+            post.digest ?? post.body,
+        ]);
+        revisions.set(post, Bun.hash(source).toString(36));
         const timestamp = times.get(post)?.updated ?? 0;
         addToTaxonomy(tags, post, post.data.tags, timestamp);
         addToTaxonomy(categories, post, post.data.categories, timestamp);
@@ -133,8 +146,8 @@ export function buildPostContentIndex<T extends IndexablePost>(
     return {
         posts,
         byAbbrlink,
-        tags: finalizeTaxonomy(tags),
-        categories: finalizeTaxonomy(categories),
+        tags: finalizeTaxonomy(tags, revisions),
+        categories: finalizeTaxonomy(categories, revisions),
         neighbors,
     };
 }

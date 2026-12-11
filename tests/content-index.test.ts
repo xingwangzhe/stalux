@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import { buildPostContentIndex, getPostContentIndex } from "../src/utils/content-index";
+import { buildTaxonomyStaticPaths, getTaxonomyPosts } from "../src/utils/taxonomy";
 
 const { getCollectionMock } = vi.hoisted(() => ({ getCollectionMock: vi.fn() }));
 vi.mock("astro:content", () => ({ getCollection: getCollectionMock }));
-
-import { buildPostContentIndex, getPostContentIndex } from "../src/utils/content-index";
+vi.mock("../src/internal/runtime-cache-key", () => ({ getRuntimeCacheKey: () => "runtime" }));
 
 interface TestPost {
     id: string;
@@ -89,7 +90,46 @@ describe("post content index", () => {
         const second = post("second", { date: "2026-01-01", tags: ["shared"] });
         const bucket = buildPostContentIndex([first, second]).tags.get("shared");
         expect(bucket?.latestTime).toBe("2026-03-01");
-        expect(bucket?.cacheKey).toBe("2026-01-01|2026-03-01");
+        expect(bucket?.cacheKey).toBe(
+            buildPostContentIndex([second, first]).tags.get("shared")?.cacheKey,
+        );
+    });
+
+    it("invalidates taxonomy outputs when entries change without a new timestamp", () => {
+        const tagged = (id: string) => post(id, { tags: ["same"], categories: ["shared"] });
+        const first = { ...tagged("first"), body: "Original", digest: "first-version" };
+        const second = tagged("second");
+        const baseline = buildPostContentIndex([first, second]);
+        const reordered = buildPostContentIndex([second, first]);
+        const editedData = { ...first, data: { ...first.data, title: "New title" } };
+        const editedBody = { ...first, body: "Edited", digest: "second-version" };
+        const moved = { ...first, data: { ...first.data, tags: ["other"], categories: ["moved"] } };
+        expect(reordered.tags.get("same")?.cacheKey).not.toBe(baseline.tags.get("same")?.cacheKey);
+        for (const edit of [editedData, editedBody, moved]) {
+            const index = buildPostContentIndex([edit, second]);
+            expect(index.tags.get("same")?.cacheKey).not.toBe(baseline.tags.get("same")?.cacheKey);
+            expect(index.categories.get("shared")?.cacheKey).not.toBe(
+                baseline.categories.get("shared")?.cacheKey,
+            );
+        }
+    });
+
+    it("passes a bucket name through static paths and restores full post entries for rendering", async () => {
+        const full = { ...post("one", { tags: ["中文 / Astro"] }), body: "Post body" };
+        getCollectionMock.mockImplementation(async (collection: string) =>
+            collection === "config"
+                ? [{ data: { id: "site", timezone: "Asia/Shanghai" } }]
+                : [full],
+        );
+        const paths = await buildTaxonomyStaticPaths("tags");
+        expect(paths).toEqual([
+            {
+                params: { tag: "中文 / Astro" },
+                props: { name: "中文 / Astro" },
+                cacheKey: expect.stringMatching(/\|runtime$/u),
+            },
+        ]);
+        await expect(getTaxonomyPosts("tags", "中文 / Astro")).resolves.toEqual([full]);
     });
 
     it("keeps invalid dates deterministic without crashing", () => {
@@ -127,6 +167,7 @@ describe("post content index", () => {
     });
 
     it("reloads the collection in the test development environment", async () => {
+        getCollectionMock.mockClear();
         getCollectionMock.mockImplementation((collection: string) =>
             Promise.resolve(
                 collection === "config"
