@@ -3,7 +3,7 @@ import { getCollection } from "astro:content";
 import { getSiteData } from "@utils/config-utils";
 import { createTranslator } from "@utils/i18n";
 import { toRoutePath } from "@utils/public-routes";
-import { type CommentsProps, normalizeConfig } from "./config";
+import { type CommentsProps, normalizeConfig, resolveMessages } from "./config";
 import "./comments.css";
 
 type Props = CommentsProps;
@@ -13,7 +13,7 @@ const config = normalizeConfig(Astro.props, {
     path: toRoutePath(Astro.url.pathname),
     lang: site.lang || "zh-CN",
 });
-const messages = config?.messages;
+const messages = config && resolveMessages(config);
 ---
 
 {config && messages && (

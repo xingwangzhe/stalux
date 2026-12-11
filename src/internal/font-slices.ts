@@ -348,6 +348,137 @@ export function collectSharedFontGlyphs(
     visit(document);
 }
 
+const SHARED_FONT_ATTRIBUTE = "data-stalux-font-group";
+const SHARED_FONT_BOUNDARY = "<!--stalux-shared-font-boundary-->";
+const SHARED_FONT_DOCTYPE = "<!doctype html>";
+const SHARED_FONT_DOCUMENT_PREFIX = `${SHARED_FONT_DOCTYPE}<body>`;
+const SHARED_FONT_ATTRIBUTE_PATTERN = /data-stalux-font-group/giu;
+
+function parseSharedFontSnippet(snippet: string, group: SharedFontGroup): string | undefined {
+    let malformed = false;
+    const document = parse(SHARED_FONT_DOCUMENT_PREFIX + snippet, {
+        sourceCodeLocationInfo: true,
+        onParseError: () => {
+            malformed = true;
+        },
+    });
+    const body = findBody(document);
+    const shell = body && "childNodes" in body ? body.childNodes[0] : undefined;
+    if (
+        malformed ||
+        !shell ||
+        !("tagName" in shell) ||
+        shell.tagName !== group ||
+        shell.sourceCodeLocation?.startOffset !== SHARED_FONT_DOCUMENT_PREFIX.length ||
+        shell.sourceCodeLocation.endTag?.endOffset !==
+            SHARED_FONT_DOCUMENT_PREFIX.length + snippet.length
+    ) {
+        return;
+    }
+    const glyphs = createSharedFontGlyphs();
+    collectSharedFontGlyphs(document, glyphs);
+    return [...glyphs[group]].join("");
+}
+
+function createSharedFontShellScanner() {
+    const NativeHTMLRewriter = Reflect.get(globalThis, "HTMLRewriter") as
+        | typeof HTMLRewriter
+        | undefined;
+    if (!NativeHTMLRewriter) return () => undefined;
+
+    const memo = new Map<string, string>();
+    const groups = new Set<SharedFontGroup>();
+    let invalid = false;
+    let open = false;
+    let openContext = 0;
+    // String transforms and their handlers are synchronous, even with concurrent file reads.
+    const rewriter = new NativeHTMLRewriter()
+        .on(
+            "frameset, form, select, table, template, a, b, big, code, em, font, i, nobr, s, small, strike, strong, tt, u",
+            {
+                element(element) {
+                    if (element.namespaceURI !== htmlNamespaces.NS.HTML) return;
+                    const name = element.tagName;
+                    if (name === "frameset" || element.selfClosing) invalid = true;
+                    // These elements can leave parsing state behind after an implied close,
+                    // such as a form pointer or active formatting reconstructed in the shell.
+                    openContext++;
+                    element.onEndTag((tag) => {
+                        openContext--;
+                        if (tag.name !== name) invalid = true;
+                    });
+                },
+            },
+        )
+        .on(`html > body > [${SHARED_FONT_ATTRIBUTE}]`, {
+            element(element) {
+                const group = element.getAttribute(SHARED_FONT_ATTRIBUTE);
+                if (
+                    (group !== "header" && group !== "footer") ||
+                    element.tagName !== group ||
+                    element.namespaceURI !== htmlNamespaces.NS.HTML ||
+                    element.selfClosing ||
+                    open ||
+                    groups.has(group)
+                ) {
+                    invalid = true;
+                    return;
+                }
+                open = true;
+                groups.add(group);
+                element.before(SHARED_FONT_BOUNDARY, { html: true });
+                element.onEndTag((tag) => {
+                    if (tag.name !== group) invalid = true;
+                    open = false;
+                    tag.after(SHARED_FONT_BOUNDARY, { html: true });
+                });
+            },
+        });
+
+    return (html: string) => {
+        // Stalux emits a standards-mode document with shell groups directly in the body.
+        if (
+            html.slice(0, SHARED_FONT_DOCTYPE.length).toLowerCase() !== SHARED_FONT_DOCTYPE ||
+            html.includes(SHARED_FONT_BOUNDARY)
+        ) {
+            return;
+        }
+        // Each captured group accounts for one literal attribute name. Extra markers
+        // may belong to nested groups, custom tags or markup outside the body.
+        const markerCount = [...html.matchAll(SHARED_FONT_ATTRIBUTE_PATTERN)].length;
+        if (markerCount === 0 || markerCount > 2) return;
+        groups.clear();
+        invalid = false;
+        open = false;
+        openContext = 0;
+        let annotated: string;
+        try {
+            annotated = rewriter.transform(html);
+        } catch {
+            return;
+        }
+        if (invalid || open || openContext !== 0 || groups.size !== markerCount) return;
+
+        const parts = annotated.split(SHARED_FONT_BOUNDARY);
+        if (parts.length !== groups.size * 2 + 1) return;
+        const glyphs = { header: "", footer: RESERVED_GLYPHS };
+        let index = 1;
+        for (const group of groups) {
+            const snippet = parts[index] as string;
+            index += 2;
+            let chars = memo.get(snippet);
+            if (chars === undefined) {
+                chars = parseSharedFontSnippet(snippet, group);
+                if (chars === undefined) return;
+                // The theme repeats a handful of snippets. Bound retention for custom shells.
+                if (memo.size < 16) memo.set(snippet, chars);
+            }
+            glyphs[group] = chars;
+        }
+        return glyphs;
+    };
+}
+
 /** Cache glyph extraction independently of the processed HTML and asset caches. */
 export async function scanSharedFontGlyphs(
     entries: readonly string[],
@@ -380,25 +511,34 @@ export async function scanSharedFontGlyphs(
         // Missing or corrupt caches are rebuilt from emitted HTML.
     }
     const next: Record<string, Entry> = Object.create(null);
-    const shared = createSharedFontGlyphs();
+    let scanShell: ReturnType<typeof createSharedFontShellScanner> | undefined;
     await forEachBounded(entries, 4, async (entry) => {
         const html = await Bun.file(join(outputDir, entry)).text();
         const hash = digest(html);
         let record = previous[entry];
         if (record?.[0] !== hash) {
-            if (/data-stalux-font-group/u.test(html)) {
-                const glyphs = createSharedFontGlyphs();
-                collectSharedFontGlyphs(parsePage(entry, html), glyphs);
-                record = [hash, [...glyphs.header].join(""), [...glyphs.footer].join("")];
+            if (html.includes(SHARED_FONT_ATTRIBUTE)) {
+                scanShell ??= createSharedFontShellScanner();
+                const shell = scanShell(html);
+                if (shell) {
+                    record = [hash, shell.header, shell.footer];
+                } else {
+                    const glyphs = createSharedFontGlyphs();
+                    collectSharedFontGlyphs(parsePage(entry, html), glyphs);
+                    record = [hash, [...glyphs.header].join(""), [...glyphs.footer].join("")];
+                }
             } else {
                 record = [hash, "", ""];
             }
         }
         next[entry] = record;
-        const [, header, footer] = record;
+    });
+    const shared = createSharedFontGlyphs();
+    for (const entry of entries) {
+        const [, header, footer] = next[entry] as Entry;
         for (const glyph of header) shared.header.add(glyph);
         for (const glyph of footer) shared.footer.add(glyph);
-    });
+    }
     const ordered = Object.fromEntries(entries.map((entry) => [entry, next[entry]]));
     const checksum = digest(JSON.stringify(ordered));
     if (checksum !== previousChecksum) {

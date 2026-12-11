@@ -1,5 +1,11 @@
 import { verifyCaptcha } from "./captcha";
-import { type CommentsConfig, countWords, type SortOrder } from "./config";
+import {
+    type CommentsConfig,
+    type CommentsOptions,
+    countWords,
+    resolveMessages,
+    type SortOrder,
+} from "./config";
 import { expandEmoji, loadEmoji } from "./emoji";
 import {
     type UserInfo,
@@ -13,10 +19,12 @@ import { imageLimit, webURL } from "./safe-url";
 import { browserStorage, popupCredentials } from "./session";
 import { avatar, button, commentViews, node } from "./views";
 
-export function mountWaline(config: CommentsConfig, root: HTMLElement) {
+export function mountWaline(options: CommentsOptions | CommentsConfig, root: HTMLElement) {
+    // Cached HTML from 1.82.1 can still carry the resolved messages.
+    const messages = "messages" in options ? options.messages : resolveMessages(options);
+    const config = { ...options, messages };
     const controller = new AbortController();
     const { signal } = controller;
-    const { messages } = config;
     const api = walineClient(config, signal);
     const serverOrigin = new URL(config.serverURL).origin;
     const key = `stalux:waline:${config.serverURL}`;

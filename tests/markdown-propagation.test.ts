@@ -16,10 +16,12 @@ describe("Markdown propagation compatibility gate", () => {
         ["7.4.14", "build", true],
         ["7.4.14", "serve", false],
         ["7.4.15", "build", false],
-        ["7.5.0", "build", false],
+        ["7.5.0", "build", true],
+        ["7.5.0", "serve", false],
+        ["7.5.1", "build", false],
         ["8.0.0", "build", false],
     ] as const)(
-        "uses the original pipeline for unverified Astro versions and dev: %s %s",
+        "selects the fast path for verified Astro builds: %s %s",
         (version, command, enabled) => {
             installed.version = version;
             const { apply } = markdownPropagationPlugin();
@@ -27,4 +29,22 @@ describe("Markdown propagation compatibility gate", () => {
             expect(apply({}, { command, mode: "production" })).toBe(enabled);
         },
     );
+});
+
+describe("Markdown propagation load filter", () => {
+    it.each([
+        ["/posts/post.md?astroPropagatedAssets", true],
+        ["/posts/post.markdown?astroPropagatedAssets", true],
+        ["/posts/post.md?astroMarkdownContentEntry", false],
+        ["/posts/post.md", false],
+        ["/src/pages/about.md", false],
+        ["/posts/post.md?raw", false],
+        ["/posts/post.mdx?astroPropagatedAssets", false],
+        ["/posts/post.md?astroPropagatedAssets&extra", false],
+    ] as const)("matches only Markdown propagation wrappers: %s", (id, matches) => {
+        const { load } = markdownPropagationPlugin();
+        const filter = typeof load === "object" ? load.filter?.id : undefined;
+        if (!(filter instanceof RegExp)) throw new Error("Missing Markdown load ID filter");
+        expect(filter.test(id)).toBe(matches);
+    });
 });

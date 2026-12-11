@@ -16,6 +16,8 @@ import { describe, expect, it } from "vitest";
 
 import {
     clearPageFontSubsets,
+    collectSharedFontGlyphs,
+    createSharedFontGlyphs,
     RESERVED_GLYPHS,
     readLinkedStylesheetText,
     removePageFontStyles,
@@ -24,6 +26,8 @@ import {
     writePageFontSubsetAsync,
     writePageFontSubsetIntoDocumentAsync,
 } from "../src/internal/font-slices";
+
+const sharedFontPage = (body: string) => `<!DOCTYPE html><html><body>${body}</body></html>`;
 
 describe("page-specific font subsets", () => {
     it("rescans changed pages and recovers from a damaged shared-glyph cache", async () => {
@@ -57,6 +61,127 @@ describe("page-specific font subsets", () => {
             expect((await scanSharedFontGlyphs(["index.html"], root, cache, [])).footer).toEqual(
                 new Set(["丁", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]),
             );
+        } finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+
+    it("collects complete standard shells with the same glyph order and leaves HTML intact", async () => {
+        const root = mkdtempSync(join(tmpdir(), "stalux-shared-shell-"));
+        try {
+            const cache = join(root, "glyphs.json");
+            const header = [
+                '<header data-stalux-font-group="header">',
+                "甲&amp;&#x4e59;<span hidden>隐</span>",
+                '<span inert>藏</span><span style="display:none">匿</span>',
+                "<span data-stalux-system-font>略</span>",
+                '<script>const fragment = "</header>脚";</script>',
+                "<template><div>模</div></template><my-widget>丙</my-widget>",
+                "</header>",
+            ].join("");
+            const pages = [
+                [
+                    "first.html",
+                    sharedFontPage(
+                        `${header}<main>文</main><footer data-stalux-font-group="footer">丁</footer>`,
+                    ),
+                ],
+                [
+                    "second.html",
+                    sharedFontPage(
+                        `${header}<main>章</main><footer data-stalux-font-group="footer">戊</footer>`,
+                    ),
+                ],
+            ] as const;
+            for (const [entry, html] of pages) writeFileSync(join(root, entry), html);
+            const entries = pages.map(([entry]) => entry);
+            const scan = () =>
+                scanSharedFontGlyphs(entries, root, cache, [], () => {
+                    throw new Error("Standard shells should not need the full-page parse");
+                });
+            const cold = await scan();
+            const cached = readFileSync(cache, "utf8");
+            const warm = await scan();
+            expect(readFileSync(cache, "utf8")).toBe(cached);
+            for (const result of [cold, warm]) {
+                expect([...result.header].join("")).toBe("甲&乙丙");
+                expect([...result.footer].join("")).toBe(`${RESERVED_GLYPHS}丁戊`);
+            }
+            const records = JSON.parse(cached);
+            for (const [entry, html] of pages) {
+                const expected = createSharedFontGlyphs();
+                collectSharedFontGlyphs(parse(html), expected);
+                expect(records.entries[entry].slice(1)).toEqual([
+                    [...expected.header].join(""),
+                    [...expected.footer].join(""),
+                ]);
+                expect(readFileSync(join(root, entry), "utf8")).toBe(html);
+            }
+        } finally {
+            rmSync(root, { recursive: true, force: true });
+        }
+    });
+
+    it.each([
+        [
+            "custom group tags alongside standard shells",
+            '<my-header data-stalux-font-group="header">甲</my-header><footer data-stalux-font-group="footer">乙</footer>',
+        ],
+        [
+            "nested groups",
+            '<header data-stalux-font-group="header">甲<footer data-stalux-font-group="footer">乙</footer></header>',
+        ],
+        [
+            "duplicate groups",
+            '<header data-stalux-font-group="header">甲</header><header data-stalux-font-group="header">乙</header>',
+        ],
+        ["unclosed groups", '<header data-stalux-font-group="header">甲'],
+        ["self-closing groups", '<header data-stalux-font-group="header"/>甲</header>'],
+        ["encoded group names", '<header data-stalux-font-group="h&#101;ader">甲</header>'],
+        [
+            "duplicate group attributes",
+            '<header data-stalux-font-group="header" data-stalux-font-group="footer">甲</header>',
+        ],
+        [
+            "group markers inside templates and scripts",
+            '<template><header data-stalux-font-group="header">模</header></template><script>const example = \'<header data-stalux-font-group="header">脚</header>\';</script><footer data-stalux-font-group="footer">甲</footer>',
+        ],
+        [
+            "an unclosed template in a malformed ancestor",
+            '<div><template></div><header data-stalux-font-group="header">甲</header>',
+        ],
+        [
+            "a frameset replacing the body",
+            '<frameset></frameset><header data-stalux-font-group="header">甲</header>',
+        ],
+        [
+            "a form in a malformed table before the header",
+            '<table><form></table><header data-stalux-font-group="header"><form hidden>甲</form></header>',
+        ],
+        [
+            "hidden formatting reconstructed in the header",
+            '<p><b hidden></p><header data-stalux-font-group="header">甲</header>',
+        ],
+    ])("uses the full parse for %s", async (_case, body) => {
+        const root = mkdtempSync(join(tmpdir(), "stalux-shared-shell-fallback-"));
+        try {
+            const cache = join(root, "glyphs.json");
+            const page = "index.html";
+            const html = sharedFontPage(body);
+            writeFileSync(join(root, page), html);
+            let parses = 0;
+            const scan = () =>
+                scanSharedFontGlyphs([page], root, cache, [], (entry, source) => {
+                    parses++;
+                    expect(entry).toBe(page);
+                    expect(source).toBe(html);
+                    return parse(source);
+                });
+            const expected = createSharedFontGlyphs();
+            collectSharedFontGlyphs(parse(html), expected);
+            expect(await scan()).toEqual(expected);
+            expect(await scan()).toEqual(expected);
+            expect(parses).toBe(1);
         } finally {
             rmSync(root, { recursive: true, force: true });
         }

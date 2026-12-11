@@ -9,6 +9,7 @@ export interface CachedPageOutput {
     html: string;
     font?: CachedFontAsset | undefined;
     laterFont?: CachedFontAsset | undefined;
+    diagrams?: string[] | undefined;
 }
 
 const digest = (value: string | Uint8Array) =>
@@ -72,7 +73,24 @@ export async function createPageOutputCache(
                     )
                         return undefined;
                 }
-                return { html: record.html, font: record.font, laterFont: record.laterFont };
+                if (
+                    record.diagrams !== undefined &&
+                    !(
+                        Array.isArray(record.diagrams) &&
+                        record.diagrams.every(
+                            (name: unknown) =>
+                                typeof name === "string" &&
+                                /^mermaid-[a-f0-9]{24}\.svg$/u.test(name),
+                        )
+                    )
+                )
+                    return undefined;
+                return {
+                    html: record.html,
+                    font: record.font,
+                    laterFont: record.laterFont,
+                    diagrams: record.diagrams,
+                };
             } catch {
                 // Missing, truncated, or invalid cache entries are rebuilt from source.
                 return undefined;

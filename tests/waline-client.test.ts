@@ -1,42 +1,57 @@
+// @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { countWords, normalizeConfig } from "../src/components/stalux/comments/config";
+import { mountWaline } from "../src/components/stalux/comments/client";
+import {
+    type CommentsOptions,
+    countWords,
+    normalizeConfig,
+    resolveMessages,
+} from "../src/components/stalux/comments/config";
 import { WalineError, walineClient } from "../src/components/stalux/comments/protocol";
 import { imageURL, webURL } from "../src/components/stalux/comments/safe-url";
 import { popupCredentials } from "../src/components/stalux/comments/session";
 
 const base = "https://blog.example/posts/test/";
 const defaults = { path: "/posts/test/", lang: "zh-CN" };
-const config = normalizeConfig(
+const options = normalizeConfig(
     { serverURL: "https://waline.example/comments/", pageSize: 5 },
     defaults,
 );
-if (!config) throw new Error("Invalid fixture");
+if (!options) throw new Error("Invalid fixture");
+const config = { ...options, messages: resolveMessages(options) };
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe("native Waline configuration", () => {
     it("keeps Waline options and serializes only text locale overrides", () => {
-        expect(
-            normalizeConfig(
-                {
-                    serverURL: "https://waline.example/",
-                    path: "/%E9%97%AE/",
-                    locale: { submit: "Send", like: false },
-                    meta: ["nick", "fax"],
-                    requiredMeta: ["nick", "mail"],
-                    wordLimit: [10, 30],
-                    login: "force",
-                    dark: "body.night",
-                    emoji: false,
-                    reaction: ["👍"],
-                    commentSorting: "hottest",
-                },
-                defaults,
-            ),
-        ).toMatchObject({
+        const options = normalizeConfig(
+            {
+                serverURL: "https://waline.example/",
+                path: "/%E9%97%AE/",
+                locale: { submit: 'Send "now" & <later>', like: false, retry: "", unknown: "skip" },
+                meta: ["nick", "fax"],
+                requiredMeta: ["nick", "mail"],
+                wordLimit: [10, 30],
+                login: "force",
+                dark: "body.night",
+                emoji: false,
+                reaction: ["👍"],
+                commentSorting: "hottest",
+            },
+            defaults,
+        );
+        const decoded: CommentsOptions = JSON.parse(JSON.stringify(options));
+        expect(decoded).not.toHaveProperty("messages");
+        expect(decoded.locale).toEqual({ submit: 'Send "now" & <later>', retry: "" });
+        expect(resolveMessages(decoded)).toMatchObject({
+            submit: 'Send "now" & <later>',
+            retry: "",
+            like: "点赞",
+        });
+        expect(decoded).toMatchObject({
             serverURL: "https://waline.example",
             path: "/问/",
-            messages: { submit: "Send", like: "点赞" },
+            lang: "zh-CN",
             meta: ["nick"],
             requiredMeta: ["nick"],
             wordMin: 10,
@@ -53,11 +68,76 @@ describe("native Waline configuration", () => {
         ).toBeUndefined();
     });
 
+    it.each([
+        ["ZH-hant", "提交"],
+        ["fr-FR", "Submit"],
+    ])("uses the existing defaults for %s and leaves them out of JSON", (lang, submit) => {
+        const options = normalizeConfig({ serverURL: "https://waline.example", lang }, defaults);
+        const decoded: CommentsOptions = JSON.parse(JSON.stringify(options));
+        expect(decoded.lang).toBe(lang);
+        expect(decoded).not.toHaveProperty("locale");
+        expect(decoded).not.toHaveProperty("messages");
+        expect(resolveMessages(decoded).submit).toBe(submit);
+    });
+
     it("counts Latin words and Chinese characters like Waline", () => {
         expect(countWords("  Hello world。测试 ")).toBe(4);
         expect(countWords("")).toBe(0);
         expect(countWords("你好, café")).toBe(4);
     });
+});
+
+describe("native Waline rendering", () => {
+    it.each(["compact", "cached"])(
+        "renders defaults and overrides from %s HTML",
+        async (format) => {
+            const options = normalizeConfig(
+                {
+                    serverURL: "https://waline.example",
+                    locale: { sofa: "Leave the first comment" },
+                },
+                defaults,
+            );
+            if (!options) throw new Error("Invalid fixture");
+            const wire =
+                format === "compact"
+                    ? options
+                    : {
+                          ...config,
+                          messages: { ...config.messages, sofa: "Leave the first comment" },
+                      };
+            const root = document.createElement("section");
+            root.dataset.walineConfig = JSON.stringify(wire);
+            root.innerHTML = `
+            <form hidden>
+                <fieldset data-editor><textarea></textarea></fieldset><fieldset data-guest></fieldset>
+                <button data-login></button><button data-cancel></button><button data-toggle-preview></button>
+                <output data-count></output><div data-profile></div><div data-login-required></div>
+                <div data-operation></div><div data-preview></div><div data-status></div>
+            </form>
+            <fieldset data-reactions></fieldset><div data-list-header><h3 data-total></h3></div>
+            <div data-list></div><p data-waline-feedback></p><button data-waline-retry></button><button data-more></button>`;
+            vi.stubGlobal("fetch", () =>
+                Promise.resolve(
+                    Response.json({
+                        errno: 0,
+                        data: { count: 0, page: 1, pageSize: 10, data: [], totalPages: 0 },
+                    }),
+                ),
+            );
+            const dispose = mountWaline(JSON.parse(root.dataset.walineConfig), root);
+            try {
+                expect(root.querySelector("[data-login]")?.textContent).toBe("登录");
+                await vi.waitFor(() => {
+                    expect(root.querySelector("[data-list]")?.textContent).toBe(
+                        "Leave the first comment",
+                    );
+                });
+            } finally {
+                dispose();
+            }
+        },
+    );
 });
 
 describe("native Waline API", () => {

@@ -8,11 +8,11 @@ import type { Plugin } from "vite";
  *
  * Only skip this internal forwarding module, never the real content module,
  * direct imports, Markdown pages, or MDX (which owns a different pipeline).
- * The internal transform has been checked on Astro 7.4.0, 7.4.13 and 7.4.14.
+ * The internal transform has been checked on Astro 7.4.0, 7.4.13, 7.4.14, and 7.5.0.
  * Other versions use the ordinary pipeline until their contract is checked.
  */
 export function markdownPropagationPlugin(): Plugin {
-    const supported = ["7.4.0", "7.4.13", "7.4.14"].includes(astroPackage.version);
+    const supported = ["7.4.0", "7.4.13", "7.4.14", "7.5.0"].includes(astroPackage.version);
     return {
         name: "stalux:markdown-propagation",
         enforce: "pre",

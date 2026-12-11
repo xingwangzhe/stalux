@@ -47,6 +47,8 @@ export interface CollectionPaths {
     settings?: StaluxSettings;
     /** 内容根目录（默认 "stalux"） */
     contentDir?: string;
+    /** Set false to save rendered Markdown in Astro's content store between builds. */
+    deferRender?: boolean;
 }
 
 // ---------------------------------------------------------------------------
@@ -132,7 +134,7 @@ export function defineCollections(paths: CollectionPaths = {}) {
                 base: `${root}/posts/`,
                 generateId: ({ data }) => String((data as Record<string, unknown>).abbrlink ?? ""),
                 retainBody: true,
-                deferRender: true,
+                deferRender: paths.deferRender ?? true,
             }),
         ),
         schema: postSchema,
@@ -172,7 +174,7 @@ export function defineCollections(paths: CollectionPaths = {}) {
                 pattern: ["*.md"],
                 base: `${root}/words/`,
                 retainBody: true,
-                deferRender: true,
+                deferRender: paths.deferRender ?? true,
             }),
         ),
         schema: z.object({

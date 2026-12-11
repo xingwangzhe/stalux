@@ -18,6 +18,7 @@ import { findHtmlImages } from "./html-images";
 import { createHtmlMutationEmitter } from "./html-output";
 import { promoteCodeStyles } from "./html-styles";
 import { type ImageDimensions, updateLocalImageDimensions } from "./image-dimensions";
+import { createMermaidOutput } from "./mermaid-output";
 import { combineMermaidStyles } from "./mermaid-styles";
 import { containMermaidSvgs } from "./offscreen-layout";
 import { createPageOutputCache } from "./page-output-cache";
@@ -110,6 +111,8 @@ export async function optimizeStaticOutput({
                 "internal/html-styles.ts",
                 "internal/route-hrefs.ts",
                 "internal/offscreen-layout.ts",
+                "internal/mermaid-assets.ts",
+                "internal/mermaid-output.ts",
                 "internal/mermaid-styles.ts",
                 "internal/post-cover.ts",
                 "internal/page-output-cache.ts",
@@ -132,6 +135,8 @@ export async function optimizeStaticOutput({
     let optimizedImagePages = 0;
     let pageFontPages = 0;
     let pageFontSubsetCacheHits = 0;
+    let externalDiagrams = 0;
+    const diagrams = createMermaidOutput(outDir, cacheDir);
     const fontWrites = new Map<string, Promise<number>>();
     function emitFont(filename: string, sourcePath: string): Promise<number> {
         let write = fontWrites.get(filename);
@@ -153,7 +158,7 @@ export async function optimizeStaticOutput({
         const parsed = parsedPages.take(entry);
         const before = parsed?.html ?? (await Bun.file(output).text());
         const cached = await outputCache.get(entry, before);
-        if (cached) {
+        if (cached && (!cached.diagrams?.length || (await diagrams.restore(cached.diagrams)))) {
             if (cached.font && pageFontData) {
                 await emitFont(cached.font.filename, cached.font.sourcePath);
                 if (cached.laterFont)
@@ -173,10 +178,14 @@ export async function optimizeStaticOutput({
         const document = parsed?.document ?? parse(before, { sourceCodeLocationInfo: true });
         if (parsed) reusedParses++;
         const emitHtml = createHtmlMutationEmitter(before, document, siteOrigin, trailingSlash);
+        // Preserve the loading order of authored images when diagrams become lazy assets.
+        const images = findHtmlImages(before, document);
         if (before.includes("expressive-code")) promoteCodeStyles(document);
+        let pageDiagrams: string[] | undefined;
         if (before.includes("satteri-mermaid-")) {
-            // Styles are scoped to the renderer's wrapper; combine them before adding
-            // the layout-containment box between that wrapper and its SVG.
+            const saved = await diagrams.externalize(document);
+            if (saved.length) pageDiagrams = saved;
+            externalDiagrams += saved.length;
             combineMermaidStyles(document);
             containMermaidSvgs(document);
         }
@@ -185,7 +194,6 @@ export async function optimizeStaticOutput({
         if (/data-stalux-(?:page-font|shared-font-preload)/iu.test(before)) {
             removePageFontStyles(document);
         }
-        const images = findHtmlImages(before, document);
         await updateLocalImageDimensions(images, outDir, {
             cache: dimensionsCache,
             loadingPolicy: true,
@@ -275,6 +283,7 @@ export async function optimizeStaticOutput({
                 html: after,
                 font: cachedFont,
                 laterFont,
+                diagrams: pageDiagrams,
             },
             [...dependencies],
         );
@@ -301,6 +310,8 @@ export async function optimizeStaticOutput({
         logger.info(
             `reused shared-font HTML parse for ${reusedParses}/${pageEntries.length} pages`,
         );
+    if (externalDiagrams > 0)
+        logger.info(`externalized ${externalDiagrams} static Mermaid diagrams`);
     logger.info(
         `HTML postprocessing ${(performance.now() - started).toFixed(1)}ms; cache ${cacheHits}/${pageEntries.length}`,
     );

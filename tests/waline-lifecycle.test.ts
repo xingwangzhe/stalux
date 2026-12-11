@@ -10,15 +10,23 @@ vi.mock("../src/scripts/page-runtime", () => ({
     },
 }));
 vi.mock("../src/components/stalux/comments/client", () => ({ mountWaline: state.load }));
-async function setup() {
+async function setup({
+    observerEnabled = true,
+    config = '{"serverURL":"https://example.com"}',
+} = {}) {
     vi.resetModules();
     state.load.mockReset();
     const destroy = vi.fn();
     state.load.mockReturnValue(destroy);
     const retry = Object.assign(new EventTarget(), { hidden: true });
     const feedback = { hidden: true };
+    const readConfig = vi.fn(() => config);
     const container = {
-        dataset: { walineConfig: JSON.stringify({ serverURL: "https://example.com" }) },
+        dataset: {
+            get walineConfig() {
+                return readConfig();
+            },
+        },
         querySelector: (s: string) => (s.includes("retry") ? retry : feedback),
         setAttribute: vi.fn(),
         removeAttribute: vi.fn(),
@@ -30,7 +38,7 @@ async function setup() {
     });
     const reload = vi.fn();
     vi.stubGlobal("window", {
-        IntersectionObserver: true,
+        ...(observerEnabled && { IntersectionObserver: true }),
         get innerHeight() {
             throw new Error("Comment registration must not force viewport layout");
         },
@@ -54,19 +62,25 @@ async function setup() {
         feedback,
         destroy,
         dispose,
+        readConfig,
         visible: () => intersect([{ isIntersecting: true }]),
     };
 }
 afterEach(() => vi.unstubAllGlobals());
-const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
 describe("Waline page lifecycle", () => {
     it("initializes once for repeated viewport notifications and destroys before swap", async () => {
         const page = await setup();
+        expect(page.readConfig).not.toHaveBeenCalled();
         page.visible();
         page.visible();
-        await settle();
+        await vi.dynamicImportSettled();
         page.visible();
+        expect(page.readConfig).toHaveBeenCalledOnce();
         expect(state.load).toHaveBeenCalledTimes(1);
+        expect(state.load).toHaveBeenCalledWith(
+            { serverURL: "https://example.com" },
+            expect.anything(),
+        );
         page.dispose?.();
         expect(page.destroy).toHaveBeenCalledOnce();
     });
@@ -74,8 +88,29 @@ describe("Waline page lifecycle", () => {
         const page = await setup();
         page.visible();
         page.dispose?.();
-        await settle();
+        await vi.dynamicImportSettled();
+        expect(page.readConfig).not.toHaveBeenCalled();
         expect(state.load).not.toHaveBeenCalled();
+    });
+    it("loads without waiting for viewport notifications when the observer is unavailable", async () => {
+        const page = await setup({ observerEnabled: false });
+        await vi.dynamicImportSettled();
+        expect(state.load).toHaveBeenCalledOnce();
+        page.dispose?.();
+        expect(page.destroy).toHaveBeenCalledOnce();
+    });
+    it("offers retry when the emitted options cannot be decoded", async () => {
+        const page = await setup({ config: "{" });
+        page.visible();
+        await vi.dynamicImportSettled();
+        expect(state.load).not.toHaveBeenCalled();
+        expect(page.retry.hidden).toBe(false);
+        expect(page.feedback.hidden).toBe(false);
+        page.readConfig.mockReturnValueOnce('{"serverURL":"https://example.com"}');
+        page.retry.dispatchEvent(new Event("click"));
+        await vi.dynamicImportSettled();
+        expect(state.load).toHaveBeenCalledOnce();
+        page.dispose?.();
     });
     it("retries after initialization failure and removes the retry listener on disposal", async () => {
         const page = await setup();
@@ -83,16 +118,16 @@ describe("Waline page lifecycle", () => {
             throw new Error("network");
         });
         page.visible();
-        await settle();
+        await vi.dynamicImportSettled();
         expect(page.retry.hidden).toBe(false);
         expect(page.feedback.hidden).toBe(false);
         page.retry.dispatchEvent(new Event("click"));
-        await settle();
+        await vi.dynamicImportSettled();
         expect(page.reload).not.toHaveBeenCalled();
         expect(state.load).toHaveBeenCalledTimes(2);
         page.dispose?.();
         page.retry.dispatchEvent(new Event("click"));
-        await settle();
-        expect(page.reload).not.toHaveBeenCalled();
+        await vi.dynamicImportSettled();
+        expect(state.load).toHaveBeenCalledTimes(2);
     });
 });

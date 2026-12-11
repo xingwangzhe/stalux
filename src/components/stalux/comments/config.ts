@@ -135,11 +135,15 @@ export function normalizeConfig(props: CommentsProps, defaults: { path: string; 
     const server = webURL(props.serverURL);
     if (!server || server.search || server.hash) return;
     const lang = props.lang || defaults.lang;
-    const messages = { ...(/^zh\b/iu.test(lang) ? chinese : english) };
+    let locale: Partial<Messages> | undefined;
     if (props.locale && typeof props.locale === "object") {
         const overrides = props.locale as Record<string, unknown>;
-        for (const key of Object.keys(messages) as (keyof Messages)[]) {
-            if (typeof overrides[key] === "string") messages[key] = overrides[key];
+        for (const key of Object.keys(english) as (keyof Messages)[]) {
+            const value = overrides[key];
+            if (typeof value === "string") {
+                locale ??= {};
+                locale[key] = value;
+            }
         }
     }
     const meta = fields.filter((field) => props.meta?.includes(field) ?? true);
@@ -158,7 +162,7 @@ export function normalizeConfig(props: CommentsProps, defaults: { path: string; 
         serverURL: server.href.replace(/\/+$/u, ""),
         path: commentPath,
         lang,
-        messages,
+        ...(locale && { locale }),
         meta,
         requiredMeta: meta.filter((field) => props.requiredMeta?.includes(field)),
         wordMin: Math.max(0, Math.floor(min)),
@@ -184,7 +188,12 @@ export function normalizeConfig(props: CommentsProps, defaults: { path: string; 
     };
 }
 
-export type CommentsConfig = NonNullable<ReturnType<typeof normalizeConfig>>;
+export type CommentsOptions = NonNullable<ReturnType<typeof normalizeConfig>>;
+export type CommentsConfig = CommentsOptions & { messages: Messages };
+
+export function resolveMessages({ lang, locale }: Pick<CommentsOptions, "lang" | "locale">) {
+    return { ...(/^zh\b/iu.test(lang) ? chinese : english), ...locale };
+}
 
 // Preserve Waline's existing limit semantics, including a Latin word as one unit.
 export function countWords(value: string): number {
