@@ -1,12 +1,74 @@
-import type { GetCommentResponse, UserInfo, WalineComment, WalineCommentData } from "@waline/api";
 import { type CommentsConfig, type SortOrder, sortFields } from "./config";
 
-export type { UserInfo, WalineComment, WalineCommentData };
+type CommentId = string | number;
+type Status = "approved" | "spam" | "waiting";
+type Role = "administrator" | "guest";
+
+// These types describe the fields this client reads and writes on the Waline wire API.
+export interface UserInfo {
+    objectId: CommentId;
+    display_name: string;
+    email: string;
+    url: string;
+    avatar: string;
+    type: Role;
+    token: string;
+}
+
+export interface WalineCommentData {
+    nick: string;
+    mail?: string;
+    link?: string;
+    comment: string;
+    ua: string;
+    url: string;
+    pid?: CommentId;
+    rid?: CommentId;
+    at?: string;
+    recaptchaV3?: string;
+    turnstile?: string;
+}
+
+interface CommentItem {
+    objectId: CommentId;
+    user_id?: CommentId;
+    nick: string;
+    link: string;
+    avatar: string;
+    type?: Role;
+    label?: string;
+    time: number;
+    like: number;
+    comment: string;
+    orig: string;
+    status?: Status;
+    addr?: string;
+    browser?: string;
+    os?: string;
+}
+
+interface Reply extends CommentItem {
+    rid: CommentId;
+    reply_user?: { nick: string };
+}
+
+interface Thread extends CommentItem {
+    sticky: boolean;
+    children: Reply[];
+}
+
+export type WalineComment = Thread | Reply;
+
+interface GetCommentResponse {
+    count: number;
+    totalPages: number;
+    data: Thread[];
+}
 
 type Update = Partial<WalineCommentData> & {
     like?: boolean;
     sticky?: 0 | 1;
-    status?: "approved" | "spam" | "waiting";
+    status?: Status;
 };
 
 export class WalineError extends Error {

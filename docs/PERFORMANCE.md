@@ -62,7 +62,7 @@ TypeScript 使用 ESNext，主题默认将 `vite.build.target` 设为 `"esnext"`
 bun run backgrounds:build
 ```
 
-重新生成实体资源；消费项目构建只复制资源，不重复栅格化。
+重新生成实体资源；消费项目构建只复制资源，不重复栅格化。npm 包只发布运行时需要的 42 组桌面和移动深色 WebP。
 
 ## 构建缓存
 
