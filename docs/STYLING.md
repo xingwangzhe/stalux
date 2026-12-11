@@ -121,7 +121,7 @@
 
 ## 生产名称转换
 
-`styles:build` 先编译 CSS，再生成 `src/internal/style-names.generated.ts`。私有 class、变量和动画使用紧凑的短名，供 HTML、CSS 和脚本共用。主题源码决定映射，同一版本的实体安装和模板模式共用。开发时使用原名，生产通过 `compact-styles` 的提前 transform 钩子在 Astro 编译之前转换。Vite 生成的主题样式文件使用 `[hash].css`，统一处理资源引用和内容哈希。
+`styles:build` 先编译 CSS，再生成 `src/internal/style-names.generated.ts`。私有 class、变量和动画使用紧凑的短名，供 HTML、CSS 和脚本共用。主题源码决定映射，同一版本的实体安装和模板模式共用。开发时使用原名，生产通过 `compact-styles` 的提前 transform 钩子在 Astro 编译之前转换。Vite 生成的主题样式文件使用 `[hash]/s.css`，完整内容哈希放在目录名中，构建工具统一处理资源引用。
 
 新动态名称必须通过 `productionStyleName()` 解析，或改成稳定的 `data-*` 行为钩子。HTML 模板字符串只转换真实样式属性，CSS 经语法树转换；`data-ref` 值不能作为 class 重命名。不要增加 `[class*="..."]` 等依赖名称片段的规则，卡片链接使用 `data-stalux-card`。映射、转换器和 CSS targets 进入 runtime cache key，防止恢复引用旧资源的页面。
 

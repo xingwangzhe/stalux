@@ -368,13 +368,13 @@ export function compactStylesPlugin(srcDir: string): Plugin {
                 assetFileNames(asset) {
                     const pattern = naming(asset);
                     if (!asset.names.some((name) => name.endsWith(".css"))) return pattern;
-                    // Keep Astro's asset directory and content hash. Compact only
-                    // its default stylesheet basename, leaving custom templates alone.
+                    // Keep the full content hash in the path for immutable caching.
+                    // Compact Astro's default stylesheet name only.
                     const name = asset.names[0]?.split("@_@");
                     const basename = name?.[1] ? name[0] : "[name]";
                     const suffix = `/${basename}.[hash][extname]`;
                     return pattern.endsWith(suffix)
-                        ? `${pattern.slice(0, -suffix.length)}/[hash][extname]`
+                        ? `${pattern.slice(0, -suffix.length)}/[hash]/s[extname]`
                         : pattern;
                 },
             };

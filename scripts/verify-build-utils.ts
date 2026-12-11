@@ -1,6 +1,6 @@
 import { parse } from "parse5";
 
-const assetReferencePattern = /\/_astro\/[A-Za-z0-9._-]+/gu;
+const assetReferencePattern = /\/_astro\/(?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+/gu;
 
 /** HTML code examples are not resource references; inspect real attributes and styles/scripts. */
 function resourceFragments(source: string, contents: string): string[] {
