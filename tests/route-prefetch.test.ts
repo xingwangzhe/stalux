@@ -83,3 +83,23 @@ it("does not prefetch on a touch-only homepage until the menu is opened", async 
     expect(preload).toHaveBeenCalledWith("/archives/", { priority: false });
     dispose?.();
 });
+
+it("does not schedule speculative navigation from an idle desktop homepage", () => {
+    const idle = vi.fn();
+    const preload = vi.fn();
+    const querySelector = vi.fn();
+    vi.stubGlobal("window", {
+        matchMedia: () => ({ matches: false }),
+        requestIdleCallback: idle,
+        swup: { preload },
+    });
+    vi.stubGlobal("document", {
+        documentElement: { dataset: { staluxRoute: "home" } },
+        readyState: "complete",
+        querySelector,
+    });
+    expect(mountRoutePrefetch()).toBeUndefined();
+    expect(querySelector).not.toHaveBeenCalled();
+    expect(idle).not.toHaveBeenCalled();
+    expect(preload).not.toHaveBeenCalled();
+});
