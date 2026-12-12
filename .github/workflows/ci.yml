@@ -48,6 +48,18 @@ jobs:
             - name: Validate
               run: bun run validate
 
+            - name: Use Chrome 159 or newer for WebMCP output schemas
+              timeout-minutes: 4
+              run: |
+                  version="$(google-chrome --product-version)"
+                  if [ "${version%%.*}" -lt 159 ]; then
+                      sudo apt-get update
+                      sudo apt-get install -y --only-upgrade google-chrome-stable
+                      version="$(google-chrome --product-version)"
+                  fi
+                  echo "Chrome $version"
+                  test "${version%%.*}" -ge 159
+
             - name: Verify native WebMCP discovery and invocation on production preview
               timeout-minutes: 3
               run: |
