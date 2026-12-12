@@ -106,6 +106,38 @@ describe("static blog WebMCP tools", () => {
         expect(state.loadOrama).not.toHaveBeenCalled();
     });
 
+    it("skips Orama only when metadata fills the whole result window", async () => {
+        const { fetcher } = await setup();
+        const search = vi
+            .fn()
+            .mockResolvedValue([
+                { document: { post: "b", url: "/posts/b/", content: "正文中提到 Astro" } },
+            ]);
+        state.loadOrama.mockResolvedValue({ search });
+        const first = {
+            title: "First article",
+            abbrlink: "a",
+            url: "https://blog.test/posts/a/",
+            excerpt: "First description",
+        };
+        expect(await call("search_posts", { keyword: "Astro", limit: 1 })).toMatchObject({
+            posts: [first],
+            count: 1,
+            source: "metadata",
+            fullText: false,
+            notice: expect.stringContaining("上限"),
+        });
+        expect(state.loadOrama).not.toHaveBeenCalled();
+        expect(await call("search_posts", { keyword: "Astro", limit: 2 })).toMatchObject({
+            posts: [first, { abbrlink: "b", excerpt: "正文中提到 Astro" }],
+            count: 2,
+            source: "orama+metadata",
+            fullText: true,
+        });
+        expect(search).toHaveBeenCalledExactlyOnceWith("Astro");
+        expect(fetcher).toHaveBeenCalledTimes(1);
+    });
+
     it("uses the Orama artifact for body search and exact article reads, and respects the off switch", async () => {
         const { fetcher } = await setup(false);
         const { loadOrama } = await vi.importActual<typeof import("../src/scripts/orama-api")>(

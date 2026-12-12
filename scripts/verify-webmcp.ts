@@ -115,7 +115,7 @@ async function connect(profile: string) {
             transport: string;
             code: string;
             posts: { abbrlink: string }[];
-            post: { abbrlink: string };
+            post: { abbrlink: string; title: string };
             format: string;
             markdown: string;
             fullText: boolean;
@@ -178,7 +178,11 @@ async function verify(profile: string, native: boolean) {
         );
         assert(typeof path === "string");
         const id = decodeURIComponent(path.split("/")[2] ?? "");
-        equal((await invoke("get_post", { id })).post.abbrlink, id);
+        const { post } = await invoke("get_post", { id });
+        equal(post.abbrlink, id);
+        const top = await invoke("search_posts", { keyword: post.title.slice(0, 256), limit: 1 });
+        equal(top.fullText, false);
+        equal(top.posts.length, 1);
         const read = await invoke("read_post", { id });
         equal(read.format, "text/markdown");
         const md = await (await fetch(new URL(`posts/${encodeURIComponent(id)}.md`, base))).text();

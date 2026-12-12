@@ -70,6 +70,7 @@ WebMCP runs in the page through `document.modelContext`, with a polyfill where r
 | --- | --- |
 | Metadata | `/api/posts.json`, published posts only |
 | Search | Metadata matches plus Orama indexed body hits; at most 10 results, title matches first |
+| Metadata-first search | If metadata already fills the requested limit, skip the full-text index and return `fullText: false` with a notice explaining why |
 | Partial search | When Orama fails, metadata matches explicitly return `fullText: false`; a failed index is not a successful empty full-text result |
 | Article read | Markdown export first; otherwise filter the Orama index by `post` and return the matched document’s plain text |
 | Long reads | `offset` and `maxChars` (maximum 50000 UTF-16 units), with `totalChars`, `truncated` and `nextOffset`; surrogate pairs stay intact |

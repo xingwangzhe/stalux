@@ -469,11 +469,11 @@ function searchPostsTool(): WebMCPTool {
         title: pick("搜索博客文章", "Search blog posts"),
         description: pick(
             "用关键词搜索博客文章的标题、标签、分类与正文全文，返回命中文章的标题、链接与摘要片段。" +
-                "全文索引不可用时仅返回元信息匹配，并标记 fullText: false；不把索引故障当成全文无匹配。" +
+                "元信息匹配已达上限或全文索引不可用时，标记 fullText: false；不把索引故障当成全文无匹配。" +
                 "适合「博客里写过 X 吗」「帮我找一下关于 Y 的文章」这类问题；" +
                 "定位到具体文章后再用 stalux_read_post 读正文、stalux_get_post 取元信息。",
             "Search the full text of all posts (title, tags, categories, body) by keyword, returning matching posts with title, URL and excerpt snippets. " +
-                "If Orama is unavailable, metadata-only matches are marked fullText: false; index failures are not treated as an empty full-text result. " +
+                "If metadata fills the limit or Orama is unavailable, results are marked fullText: false; index failures are not treated as an empty full-text result. " +
                 "Ideal for questions like 'has the blog covered X?' or 'find posts about Y'; " +
                 "once a post is located, use stalux_read_post for the body or stalux_get_post for metadata.",
         ),
@@ -514,20 +514,32 @@ function searchPostsTool(): WebMCPTool {
                     url: new URL(post.url, location.origin).href,
                     excerpt: (post.desc ?? "").slice(0, 240),
                 }));
+            const metadataResult = (notice: string) => ({
+                ok: true,
+                keyword,
+                count: metadataMatches.length,
+                posts: metadataMatches,
+                source: "metadata",
+                fullText: false,
+                notice,
+            });
+            // Orama can only append results, never displace a metadata match.
+            options?.signal?.throwIfAborted();
+            if (metadataMatches.length === limit)
+                return metadataResult(
+                    pick(
+                        "元信息匹配已达返回上限，未执行全文搜索",
+                        "Metadata matches fill the result limit; full-text search was skipped",
+                    ),
+                );
             const fallback = (code: string) =>
                 metadataMatches.length
-                    ? {
-                          ok: true,
-                          keyword,
-                          count: metadataMatches.length,
-                          posts: metadataMatches,
-                          source: "metadata",
-                          fullText: false,
-                          notice: pick(
+                    ? metadataResult(
+                          pick(
                               "全文索引不可用，仅返回标题、标签、分类和摘要匹配",
                               "Full-text index unavailable; returning title, tag, category and description matches only",
                           ),
-                      }
+                      )
                     : err(
                           code,
                           pick(
