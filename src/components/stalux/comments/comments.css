@@ -1,11 +1,12 @@
 .wc {
     --wc-text: #262334;
     --wc-muted: #554d66;
-    --wc-accent: #624c8f;
-    --wc-surface: rgb(255 255 255 / 0.92);
-    --wc-editor: rgb(255 255 255 / 0.5);
-    --wc-border: rgb(70 49 101 / 0.26);
-    --wc-tint: rgb(98 76 143 / 0.13);
+    --wc-accent-rgb: var(--stalux-accent-rgb, 174 150 224);
+    --wc-accent: color-mix(in srgb, #262334 72%, rgb(var(--wc-accent-rgb)));
+    --wc-surface: rgb(255 255 255 / 0.85);
+    --wc-popover: rgb(255 255 255 / 0.88);
+    --wc-border: color-mix(in srgb, var(--wc-accent) 32%, transparent);
+    --wc-tint: rgb(var(--wc-accent-rgb) / 0.14);
     container-type: inline-size;
     margin-block: clamp(1.5rem, 4vw, 3rem) 1rem;
     min-inline-size: 0;
@@ -21,10 +22,9 @@
     --wc-text: #f5f1fb;
     --wc-muted: #d3ccdf;
     --wc-accent: var(--accent-text, #ded0fb);
-    --wc-surface: rgb(26 23 33 / 0.9);
-    --wc-editor: rgb(15 13 20 / 0.45);
-    --wc-border: rgb(225 215 244 / 0.27);
-    --wc-tint: rgb(var(--stalux-accent-rgb, 174 150 224) / 0.22);
+    --wc-surface: rgb(var(--wc-accent-rgb) / 0.05);
+    --wc-popover: rgb(26 23 33 / 0.75);
+    --wc-border: rgb(var(--wc-accent-rgb) / 0.28);
     color-scheme: dark;
 }
 
@@ -33,10 +33,9 @@
         --wc-text: #f5f1fb;
         --wc-muted: #d3ccdf;
         --wc-accent: var(--accent-text, #ded0fb);
-        --wc-surface: rgb(26 23 33 / 0.9);
-        --wc-editor: rgb(15 13 20 / 0.45);
-        --wc-border: rgb(225 215 244 / 0.27);
-        --wc-tint: rgb(var(--stalux-accent-rgb, 174 150 224) / 0.22);
+        --wc-surface: rgb(var(--wc-accent-rgb) / 0.05);
+        --wc-popover: rgb(26 23 33 / 0.75);
+        --wc-border: rgb(var(--wc-accent-rgb) / 0.28);
         color-scheme: dark;
     }
 }
@@ -125,8 +124,12 @@
     border: 1px solid var(--wc-border);
     border-radius: 0.55rem;
     padding: 0.55rem 0.65rem;
-    background: var(--wc-editor);
+    background: transparent;
     font-size: 1rem;
+}
+.wc textarea::placeholder {
+    color: var(--wc-muted);
+    opacity: 1;
 }
 .wc :where(textarea, .wc-preview) {
     min-block-size: 8rem;
@@ -250,9 +253,14 @@
     overflow: auto;
     border-radius: 0.75rem;
     border: 1px solid var(--wc-border);
-    background: var(--wc-surface);
+    background: var(--wc-popover);
     color: var(--wc-text);
     padding: 0.5rem;
+}
+@supports (backdrop-filter: blur(12px)) {
+    .wc .wc-emoji {
+        backdrop-filter: blur(12px);
+    }
 }
 .wc-emoji img,
 .wc-reaction img {
