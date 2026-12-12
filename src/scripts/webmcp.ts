@@ -40,7 +40,7 @@ declare global {
 }
 
 /** 工具定义直接使用官方 webmcp-types 的 ModelContextTool，不自写最小接口。 */
-type WebMCPTool = WebMCP.ModelContextTool;
+type WebMCPTool = WebMCP.ModelContextTool & { outputSchema: object };
 
 // ---------------------------------------------------------------------------
 // 语言选择（跟随站点 site.yml 的 lang）
@@ -131,13 +131,16 @@ function loadPostsMeta(): Promise<PostMeta[] | null> {
                                 typeof post.title === "string" &&
                                 typeof post.abbrlink === "string" &&
                                 typeof post.url === "string" &&
+                                (post.date === undefined || typeof post.date === "string") &&
+                                (post.wordCount === undefined ||
+                                    Number.isSafeInteger(post.wordCount)) &&
                                 (post.desc === undefined || typeof post.desc === "string") &&
-                                (!post.categories ||
+                                (post.categories === undefined ||
                                     (Array.isArray(post.categories) &&
                                         post.categories.every(
                                             (category: unknown) => typeof category === "string",
                                         ))) &&
-                                (!post.tags ||
+                                (post.tags === undefined ||
                                     (Array.isArray(post.tags) &&
                                         post.tags.every(
                                             (tag: unknown) => typeof tag === "string",
@@ -220,9 +223,55 @@ function integerInput(
 // 工具定义（描述中英双语，随站点语言切换）
 // ---------------------------------------------------------------------------
 
+// WebMCP returns the JSON serialization, including structured errors. Keep the
+// success variants disjoint so agents know which fields they can actually use.
+const text = { type: "string" };
+const integer = { type: "integer" };
+const flag = { type: "boolean" };
+const strings = { type: "array", items: text };
+function objectSchema(properties: Record<string, object>, required = Object.keys(properties)) {
+    return { type: "object", properties, required, additionalProperties: false };
+}
+function resultSchema(...variants: Record<string, object>[]) {
+    return {
+        type: "object",
+        oneOf: [
+            ...variants.map((fields) => objectSchema({ ok: { const: true }, ...fields })),
+            objectSchema({ ok: { const: false }, code: text, message: text }),
+        ],
+    };
+}
+const identity = { title: text, abbrlink: text, url: text };
+const postSchema = objectSchema(
+    { ...identity, tags: strings, categories: strings, date: text, desc: text, wordCount: integer },
+    [...Object.keys(identity), "tags", "categories"],
+);
+const singlePost = resultSchema({ post: postSchema });
+const matches = {
+    keyword: text,
+    count: integer,
+    posts: { type: "array", items: objectSchema({ ...identity, excerpt: text }) },
+};
+const chunkFields = {
+    abbrlink: text,
+    url: text,
+    offset: integer,
+    totalChars: integer,
+    truncated: flag,
+    nextOffset: { type: ["integer", "null"] },
+};
+
 function listPostsTool(): WebMCPTool {
     return {
         name: "stalux_list_posts",
+        outputSchema: resultSchema({
+            page: integer,
+            pageSize: integer,
+            total: integer,
+            totalPages: integer,
+            clamped: flag,
+            posts: { type: "array", items: postSchema },
+        }),
         title: pick("列出博客文章", "List blog posts"),
         description: pick(
             "分页列出博客的全部已发布文章，返回标题、永久链接（abbrlink）、日期、分类、标签、摘要与文章页 URL。" +
@@ -293,6 +342,7 @@ function listPostsTool(): WebMCPTool {
 function getPostTool(): WebMCPTool {
     return {
         name: "stalux_get_post",
+        outputSchema: singlePost,
         title: pick("查看文章信息", "Get post info"),
         description: pick(
             "按 abbrlink 或标题关键词定位一篇文章，返回其元信息（标题、日期、分类、标签、摘要、字数、文章页 URL）。" +
@@ -308,6 +358,8 @@ function getPostTool(): WebMCPTool {
             properties: {
                 id: {
                     type: "string",
+                    minLength: 1,
+                    maxLength: 512,
                     description: pick(
                         "文章 abbrlink（如 f4442947）或标题关键词（模糊匹配，取第一条命中）",
                         "Post abbrlink (e.g. f4442947) or a title keyword (fuzzy match, first hit wins)",
@@ -344,6 +396,7 @@ function getPostTool(): WebMCPTool {
 function currentPostTool(): WebMCPTool {
     return {
         name: "stalux_current_post",
+        outputSchema: singlePost,
         title: pick("当前文章信息", "Current post info"),
         description: pick(
             "返回用户当前正在浏览的那篇文章的元信息。当用户说「这篇文章」「当前页面」时先调用它确定上下文，" +
@@ -381,6 +434,7 @@ function currentPostTool(): WebMCPTool {
 function randomPostTool(): WebMCPTool {
     return {
         name: "stalux_random_post",
+        outputSchema: singlePost,
         title: pick("随机一篇文章", "Random post"),
         description: pick(
             "随机挑选一篇文章并返回其元信息（标题、abbrlink、日期、摘要、URL）。" +
@@ -408,6 +462,10 @@ function randomPostTool(): WebMCPTool {
 function searchPostsTool(): WebMCPTool {
     return {
         name: "stalux_search_posts",
+        outputSchema: resultSchema(
+            { ...matches, source: { const: "orama+metadata" }, fullText: { const: true } },
+            { ...matches, source: { const: "metadata" }, fullText: { const: false }, notice: text },
+        ),
         title: pick("搜索博客文章", "Search blog posts"),
         description: pick(
             "用关键词搜索博客文章的标题、标签、分类与正文全文，返回命中文章的标题、链接与摘要片段。" +
@@ -425,6 +483,8 @@ function searchPostsTool(): WebMCPTool {
             properties: {
                 keyword: {
                     type: "string",
+                    minLength: 1,
+                    maxLength: 256,
                     description: pick("搜索关键词", "Search keyword"),
                 },
                 limit: {
@@ -523,6 +583,10 @@ function searchPostsTool(): WebMCPTool {
 function readPostTool(): WebMCPTool {
     return {
         name: "stalux_read_post",
+        outputSchema: resultSchema(
+            { ...chunkFields, format: { const: "text/markdown" }, markdown: text },
+            { ...chunkFields, format: { const: "text/plain" }, content: text },
+        ),
         title: pick("读取文章内容", "Read post content"),
         description: pick(
             "按 abbrlink 读取文章。开启 Markdown 导出时返回规范化 Markdown，否则从 Orama 返回已索引纯文本（不含 Markdown 语法）。" +
@@ -551,6 +615,8 @@ function readPostTool(): WebMCPTool {
                 },
                 id: {
                     type: "string",
+                    minLength: 1,
+                    maxLength: 512,
                     description: pick(
                         "文章的 abbrlink，如 f4442947",
                         "Post abbrlink, e.g. f4442947",
@@ -680,6 +746,16 @@ function readPostTool(): WebMCPTool {
 function siteInfoTool(): WebMCPTool {
     return {
         name: "stalux_site_info",
+        outputSchema: resultSchema({
+            title: text,
+            url: text,
+            description: text,
+            lang: text,
+            llms: text,
+            llmsFull: text,
+            markdownExport: flag,
+            transport: { const: "WebMCP" },
+        }),
         title: pick("站点信息", "Site info"),
         description: pick(
             "返回博客的站点信息（标题、简介、站点 URL），并给出更完整的机器可读内容入口：" +
@@ -813,7 +889,7 @@ registerPageLifecycle("webmcp", () => {
     if (document.body?.dataset.staluxWebmcpEnabled === "false") return;
     installWebMCP();
     const controller = new AbortController();
-    void registerTools(controller.signal)
+    const ready = registerTools(controller.signal)
         .then((r) => {
             if (controller.signal.aborted || r.reason === "unsupported") return;
             if (r.registered.length) {
@@ -823,6 +899,13 @@ registerPageLifecycle("webmcp", () => {
         .catch((error: unknown) => {
             if (!controller.signal.aborted) logger.error("registration batch failed", error);
         });
+    // Chrome 160+: tell browser agents to wait for the entire asynchronous batch.
+    // Older implementations may omit this hint; a rejected hint must not lose cleanup.
+    try {
+        document.modelContext?.waitForToolsUntil?.(ready);
+    } catch (error) {
+        logger.debug(`tool readiness hint unavailable: ${String(error)}`);
+    }
     // Abort also unregisters tools already installed by this page's batch.
     return () => controller.abort();
 });

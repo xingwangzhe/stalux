@@ -28,6 +28,35 @@ afterEach(() => {
 });
 
 describe("WebMCP page lifecycle", () => {
+    it("signals readiness after the final tool and keeps disposal if a browser rejects the hint", async () => {
+        const pending = Promise.withResolvers<void>();
+        const register = vi.fn<Register>().mockResolvedValue(undefined);
+        register.mockImplementationOnce(() => pending.promise);
+        const document = await setup(register);
+        const waitForToolsUntil = vi.fn((_promise: Promise<void>) => {});
+        Object.assign(document.modelContext ?? {}, { waitForToolsUntil });
+        document.dispatchEvent(new Event("astro:page-load"));
+        expect(waitForToolsUntil).toHaveBeenCalledOnce();
+        const complete = vi.fn();
+        const ready = waitForToolsUntil.mock.calls[0]?.[0].then(complete);
+        await flushRegistration();
+        expect(complete).not.toHaveBeenCalled();
+        pending.resolve();
+        await ready;
+        expect(complete).toHaveBeenCalledOnce();
+        expect(register).toHaveBeenCalledTimes(7);
+        document.dispatchEvent(new Event("astro:before-swap"));
+        waitForToolsUntil.mockImplementationOnce(() => {
+            throw new DOMException("Inactive", "InvalidStateError");
+        });
+        document.dispatchEvent(new Event("astro:page-load"));
+        await flushRegistration();
+        expect(waitForToolsUntil).toHaveBeenCalledTimes(2);
+        expect(register).toHaveBeenCalledTimes(14);
+        document.dispatchEvent(new Event("astro:before-swap"));
+        expect(register.mock.calls.every(([, { signal }]) => signal.aborted)).toBe(true);
+    });
+
     it("unregisters all tools before swap and keeps exactly seven across 50 page mounts", async () => {
         const tools = new Set<string>();
         const signals: AbortSignal[] = [];

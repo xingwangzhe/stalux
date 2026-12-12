@@ -1,8 +1,11 @@
+import { fromJSONSchema } from "astro/zod";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createOramaIndex } from "../src/internal/orama-search-index";
 
 type Tool = {
     name: string;
+    inputSchema: Parameters<typeof fromJSONSchema>[0];
+    outputSchema: Parameters<typeof fromJSONSchema>[0];
     execute: (
         input: Record<string, unknown>,
         options?: { signal?: AbortSignal },
@@ -69,10 +72,14 @@ async function setup(markdownExport = true) {
     expect(state.tools.size).toBe(7);
     return { fetcher, document };
 }
-function call(name: string, input: Record<string, unknown> = {}) {
+async function call(name: string, input: Record<string, unknown> = {}) {
     const tool = state.tools.get(`stalux_${name}`);
     if (!tool) throw new Error(`Missing tool ${name}`);
-    return tool.execute(input);
+    const result = await tool.execute(input);
+    // Agents see serialized data, not JS objects with optional undefined fields.
+    const wire = JSON.parse(JSON.stringify(result));
+    expect(fromJSONSchema(tool.outputSchema).parse(wire)).toEqual(wire);
+    return result;
 }
 afterEach(() => {
     cleanup?.();
@@ -83,6 +90,22 @@ afterEach(() => {
 });
 
 describe("static blog WebMCP tools", () => {
+    it("advertises seven bounded tools without preloading static assets", async () => {
+        const { fetcher } = await setup();
+        for (const tool of state.tools.values()) {
+            expect(tool.inputSchema).toMatchObject({ type: "object", additionalProperties: false });
+            expect(tool.outputSchema).toMatchObject({ type: "object" });
+            const schema = fromJSONSchema(tool.outputSchema);
+            expect(schema.safeParse({ ok: true }).success).toBe(false);
+            expect(schema.safeParse({ ok: false }).success).toBe(false);
+            expect(
+                schema.safeParse({ ok: false, code: "BAD_INPUT", message: "Invalid" }).success,
+            ).toBe(true);
+        }
+        expect(fetcher).not.toHaveBeenCalled();
+        expect(state.loadOrama).not.toHaveBeenCalled();
+    });
+
     it("uses the Orama artifact for body search and exact article reads, and respects the off switch", async () => {
         const { fetcher } = await setup(false);
         const { loadOrama } = await vi.importActual<typeof import("../src/scripts/orama-api")>(

@@ -499,6 +499,13 @@ export async function renderLlmsTxt(
     lines.push("## Developer resources");
     lines.push(
         buildMdLink(
+            "Browser WebMCP entry",
+            toPublicUrl(site, "/", false),
+            "Open the HTML page in a WebMCP-enabled browser to discover its read-only tools. Non-browser clients can use the static links below; there is no HTTP MCP endpoint.",
+        ),
+    );
+    lines.push(
+        buildMdLink(
             "OpenAPI specification",
             `${site}/openapi.json`,
             "Machine-readable description of the read-only blog API.",

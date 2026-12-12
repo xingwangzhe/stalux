@@ -4,6 +4,12 @@ Stalux 内置页面内 WebMCP 工具：支持 WebMCP 的浏览器代理或扩展
 
 > 这不是供桌面 MCP 客户端直接连接的 HTTP `/mcp` 服务；普通静态托管不能处理 MCP JSON-RPC POST 请求。协议以 [WebMCP 社区组草案](https://webmachinelearning.github.io/webmcp/) 为准。
 
+## 如何发现
+
+- **支持 WebMCP 的浏览器或扩展**：先打开站点的 HTML 页面，再通过浏览器的工具列表发现并调用。工具绑定到文档；当前文章工具在首页明确返回“不是文章页”，在文章页返回该页数据。Chrome 的原生实现使用 `document.modelContext`。
+- **只会发 HTTP 请求的客户端**：从 `/llms.txt` 的开发者资源找到 `/openapi.json`、`/api/posts.json` 与 Markdown 链接。这个入口不要求运行 JavaScript，也不冒充浏览器的原生工具发现。
+- **开发验证**：在 Chrome 中启用 [WebMCP 测试开关](https://developer.chrome.com/docs/ai/webmcp#local-webmcp)，或使用已启用 WebMCP 的浏览器。若正式站点参加 Chrome [Origin Trial](https://developer.chrome.com/docs/web-platform/origin-trials)，可在现有自定义头部（`settings.head.anyhead`）放入 Chrome 为该 HTTPS origin 签发的公开令牌。令牌按域名申请与更新，不随主题发布。
+
 ## 工具列表
 
 | 工具 | 功能 | 数据来源 |
@@ -16,7 +22,7 @@ Stalux 内置页面内 WebMCP 工具：支持 WebMCP 的浏览器代理或扩展
 | `stalux_read_post` | 分段读取 Markdown；未导出时读取已索引纯文本 | Markdown / Orama |
 | `stalux_site_info` | 站点信息 + `llms.txt` / `llms-full.txt` 入口 | `settings.site`（构建期） |
 
-所有工具均为 `readOnlyHint: true`，不会写入站点数据或主动导航。
+工具声明输入及输出 JSON Schema，并标记 `readOnlyHint: true`。它们不会写入站点数据或主动导航。注册时不下载搜索索引，只有调用相关工具时才读取数据。
 
 ## 搜索工具
 
@@ -45,7 +51,7 @@ Stalux 内置页面内 WebMCP 工具：支持 WebMCP 的浏览器代理或扩展
 
 ## 生命周期
 
-工具在 `astro:page-load` 初始化 polyfill 并注册，在 `astro:before-swap` 注销和停止旧注册批次。只发送读取静态资源的请求；不提交搜索词给外部搜索服务、不调用模型、不新增遥测。
+首访在文档解析后注册，软导航在 `astro:page-load` 注册当前页工具，在 `astro:before-swap` 注销并停止旧注册批次。只发送读取静态资源的请求；不提交搜索词给外部搜索服务、不调用模型、不新增遥测。
 
 文章 `post` 过滤值来自 Orama 索引，Markdown 导出开关来自页面配置。`/api/*.json`、Markdown 和 OpenAPI 均为静态文件，不宣称动态配额或固定 `RateLimit-*` 余量。
 
@@ -65,7 +71,7 @@ Stalux 内置页面内 WebMCP 工具：支持 WebMCP 的浏览器代理或扩展
 
 ## 浏览器支持
 
-WebMCP 是社区组草案，原生支持取决于浏览器和版本。在无原生 `modelContext` 的浏览器上，Stalux 会自动加载官方 [`@w3c/webmcp-polyfill`](https://www.npmjs.com/package/@w3c/webmcp-polyfill) 兜底；原生支持落地后 polyfill 自动失效（no-op），无需改动。工具类型采用 [`webmcp-types`](https://www.npmjs.com/package/webmcp-types) 的官方字典定义，七个工具全部通过 `document.modelContext.registerTool()` 程序式注册，不依赖任何声明式工具扩展。
+WebMCP 是社区组草案，原生支持取决于浏览器和版本。可用 `bun run verify:webmcp http://127.0.0.1:4321`，用启用了 WebMCP 的 Chrome 检查生产预览里的真实工具发现与调用。在无原生 `modelContext` 的浏览器上，Stalux 会自动加载官方 [`@w3c/webmcp-polyfill`](https://www.npmjs.com/package/@w3c/webmcp-polyfill) 兜底。兼容层适用于支持该兼容协议的工具端，不会替无原生支持的浏览器打开原生发现。工具类型采用 [`webmcp-types`](https://www.npmjs.com/package/webmcp-types) 的官方字典定义，七个工具全部通过 `document.modelContext.registerTool()` 程序式注册，不依赖任何声明式工具扩展。
 
 ## 相关文件
 
