@@ -43,7 +43,7 @@ export function mountRoutePrefetch(): (() => void) | undefined {
         const { swup } = window;
         // Optional warming must not interfere with a reader clicking a link.
         void Promise.resolve()
-            .then(() => !cancelled && swup?.preload?.(url, { priority: false }))
+            .then<unknown>(() => !cancelled && swup?.preload?.(url, { priority: false }))
             .catch(() => undefined);
     };
     const schedule = () => {
