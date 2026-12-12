@@ -53,8 +53,12 @@ jobs:
               run: |
                   version="$(google-chrome --product-version)"
                   if [ "${version%%.*}" -lt 159 ]; then
-                      sudo apt-get update
-                      sudo apt-get install -y --only-upgrade google-chrome-stable
+                      # Hosted images may ship Chrome without Google’s apt source.
+                      package="$RUNNER_TEMP/chrome-webmcp.deb"
+                      curl --fail --silent --show-error --location --retry 3 \
+                          "https://dl.google.com/linux/chrome/deb/pool/main/g/google-chrome-stable/google-chrome-stable_159.0.8154.58-1_amd64.deb" \
+                          --output "$package"
+                      sudo apt-get install -y --no-install-recommends "$package"
                       version="$(google-chrome --product-version)"
                   fi
                   echo "Chrome $version"
