@@ -112,9 +112,9 @@
         "@astrojs/compiler": "^4.0.0",
         "@astrojs/markdown-satteri": "^0.5.0",
         "@astrojs/rss": "^4.0.20",
-        "@astrojs/sitemap": "^3.7.7",
+        "@astrojs/sitemap": "^3.7.8",
         "@expressive-code/plugin-line-numbers": "^0.44.4",
-        "@lucide/astro": "^1.90.0",
+        "@lucide/astro": "^1.91.0",
         "@microsoft/clarity": "^1.0.2",
         "@orama/orama": "3.1.18",
         "@orama/plugin-pt15": "3.1.18",
@@ -161,7 +161,7 @@
         "@types/css-tree": "^3.2.0",
         "@types/html-escaper": "^3.0.4",
         "@vitest/coverage-v8": "^5.1.2",
-        "astro": "^7.5.0",
+        "astro": "^7.5.1",
         "happy-dom": "^21.0.4",
         "knip": "^6.55.0",
         "lightningcss": "^1.33.0",
@@ -173,7 +173,7 @@
         "vitest": "^5.1.2"
     },
     "peerDependencies": {
-        "astro": "^7.5.0"
+        "astro": "^7.5.1"
     },
     "overrides": {
         "@swup/plugin": "4.0.0"

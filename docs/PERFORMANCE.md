@@ -68,7 +68,7 @@ bun run backgrounds:build
 
 ## 构建缓存
 
-生产构建在已核对的 Astro 7.4.0、7.4.13、7.4.14、7.5.0 上跳过 Markdown 资源转发模块的重复渲染。Astro 仍会编译实际的正文模块。开发服务器和其他 Astro 版本保留原流程。
+生产构建在已核对的 Astro 7.4.0、7.4.13、7.4.14、7.5.0、7.5.1 上跳过 Markdown 资源转发模块的重复渲染。Astro 仍会编译实际的正文模块。开发服务器和其他 Astro 版本保留原流程。
 
 静态消费站可在 `src/content.config.ts` 调用 `defineCollections({ ...config, deferRender: false })`。Astro 会在内容同步期渲染 Markdown，并将 HTML 保存到内容缓存供后续构建复用。这个选项会增加内容存储体积，适合构建机有充足内存的站点。MDX 沿用 Astro 的独立编译流程。
 
