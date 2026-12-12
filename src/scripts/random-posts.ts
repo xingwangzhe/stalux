@@ -4,18 +4,19 @@ import { registerPageLifecycle } from "./page-runtime";
 
 const logger = createClientLogger("random-posts");
 
-function shuffle<T extends object>(items: T[]): T[] {
-    const result = [...items];
-    const bytes = new Uint32Array(1);
-    for (let i = result.length - 1; i > 0; i -= 1) {
-        const j = (crypto.getRandomValues(bytes)[0] ?? 0) % (i + 1);
-        const current = result[i];
-        const target = result[j];
-        if (!(current && target)) throw new RangeError("Shuffle index is out of bounds");
-        result[i] = target;
-        result[j] = current;
+// fetchPosts returns a fresh JSON array for this request. Swap only the prefix
+// that becomes live DOM; no full copy or shuffle is needed for a short list.
+function sample<T extends object>(items: T[], count: number): T[] {
+    const end = Math.min(items.length, Math.max(0, Math.trunc(count) || 0));
+    for (let i = 0; i < end && i < items.length - 1; i++) {
+        const j = i + Math.floor(Math.random() * (items.length - i));
+        const current = items[i];
+        const target = items[j];
+        if (!(current && target)) throw new RangeError("Sample index is out of bounds");
+        items[i] = target;
+        items[j] = current;
     }
-    return result;
+    return items.slice(0, end);
 }
 
 async function fetchPosts(signal: AbortSignal) {
@@ -97,11 +98,9 @@ export function mountRandomPosts(): (() => void) | undefined {
         container.setAttribute("aria-busy", "true");
         try {
             logger.debug("refresh started");
-            const posts = shuffle(await fetchPosts(current.signal)).slice(
-                0,
-                Number(container.dataset.count ?? 5),
-            );
+            const items = await fetchPosts(current.signal);
             if (!isCurrent()) return;
+            const posts = sample(items, Number(container.dataset.count ?? 5));
             logger.debug(`refresh completed; posts=${posts.length}`);
             list.replaceChildren(
                 ...(posts.length > 0

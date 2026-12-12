@@ -208,3 +208,36 @@ it("keeps a wrapped random list above the motion budget static and readable", as
     expect(list.animate).not.toHaveBeenCalled();
     expect(busy.has("aria-busy")).toBe(false);
 });
+
+it("draws only the visible prefix, accepts the last candidate and skips stale JSON", async () => {
+    const random = vi.spyOn(Math, "random").mockReturnValue(0.999999);
+    try {
+        container.dataset.count = "5";
+        cleanup = mountRandomPosts();
+        refresh();
+        const respondMany = (index: number) =>
+            responses[index]?.resolve({
+                ok: true,
+                json: async () =>
+                    Array.from({ length: 267 }, (_, i) => ({
+                        abbrlink: String(i),
+                        title: String(i),
+                    })),
+            } as Response);
+        respondMany(0);
+        await settle();
+        expect(random).not.toHaveBeenCalled();
+        respondMany(1);
+        await settle();
+        expect(random).toHaveBeenCalledTimes(5);
+        expect(Array.from(list.children, (node) => node.textContent)).toEqual([
+            "266",
+            "0",
+            "1",
+            "2",
+            "3",
+        ]);
+    } finally {
+        random.mockRestore();
+    }
+});
