@@ -353,10 +353,9 @@ export function compactStylesPlugin(srcDir: string): Plugin {
         ...Object.keys(styleNames.variables),
         ...Object.keys(styleNames.animations),
     ]);
-    const maybeCompactable = (code: string) => {
-        for (const name of compactable) if (code.includes(name)) return true;
-        return false;
-    };
+    // Scan each module once for any literal name before invoking the parser.
+    const pattern = new RegExp(Array.from(compactable, (name) => RegExp.escape(name)).join("|"));
+    const maybeCompactable = (code: string) => compactable.size > 0 && pattern.test(code);
     return {
         name: "stalux:compact-styles",
         enforce: "pre",

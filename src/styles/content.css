@@ -274,12 +274,11 @@
     }
 
     .stalux-prose table {
-        width: 100%;
+        width: fit-content;
         overflow: hidden;
         display: block;
-        overflow-x: auto;
         border-collapse: collapse;
-        margin: var(--space-xl) 0;
+        margin: var(--space-xl) auto;
         box-shadow: var(--shadow-md);
         border-radius: 8px;
     }
