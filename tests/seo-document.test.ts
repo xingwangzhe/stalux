@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { authorSchema, siteSchema } from "../src/schemas/config";
-import { buildSeoDocument, type SeoDocumentInput } from "../src/utils/seo-document";
+import {
+    buildSeoDocument,
+    type SeoDocumentInput,
+    serializeSeoSchema,
+} from "../src/utils/seo-document";
 
 const site = siteSchema.parse({
     id: "site",
@@ -27,7 +31,6 @@ function input(overrides: Partial<SeoDocumentInput> = {}): SeoDocumentInput {
         mediaLinks: ["https://github.com/example", "mailto:test@example.com"],
         page: { title: "Page", description: "Page description" },
         pathname: "/",
-        protocol: "https:",
         exportMarkdown: true,
         version: "9.8.7",
         ...overrides,
@@ -35,6 +38,15 @@ function input(overrides: Partial<SeoDocumentInput> = {}): SeoDocumentInput {
 }
 
 describe("SEO document", () => {
+    it.each(["/tags", "/tags/AI/", "/categories/", "/categories/技术"])(
+        "keeps %s crawlable but out of search results",
+        (pathname) => {
+            const document = buildSeoDocument(input({ pathname }));
+            expect(document.noindex).toBe(true);
+            expect(document.nofollow).toBe(false);
+        },
+    );
+
     it("builds home metadata from validated config", () => {
         const document = buildSeoDocument(input());
         expect(document.title).toBe("Stalux SEO Title");
@@ -251,7 +263,48 @@ describe("SEO document", () => {
         expect(document.openGraph.images?.[0]?.url).toBe("https://example.com/avatar.png");
         expect(document.twitter.card).toBe("summary");
         expect(document.schema["@graph"]).toEqual(
-            expect.arrayContaining([expect.objectContaining({ "@type": "WebPage" })]),
+            expect.arrayContaining([expect.objectContaining({ "@type": "CollectionPage" })]),
         );
     });
+});
+
+it("keeps HTML comment and script tokens out of inline JSON-LD", () => {
+    const schema = { headline: "<!--<script></script><img> & 测试" };
+    const json = serializeSeoSchema(schema);
+    expect(json).not.toContain("<");
+    expect(JSON.parse(json)).toEqual(schema);
+});
+
+it("connects article, canonical page, breadcrumbs and author profile", () => {
+    const doc = buildSeoDocument(
+        input({
+            pathname: "/posts/example/",
+            page: { ...input().page, author: author.name, isArticle: true },
+        }),
+    );
+    expect(doc.openGraph.article?.authors).toEqual(["https://example.com/about/"]);
+    expect(doc.schema["@graph"]).toContainEqual(
+        expect.objectContaining({
+            "@type": "WebPage",
+            "@id": doc.canonical,
+            mainEntity: { "@id": doc.canonical + "#article" },
+            breadcrumb: { "@id": doc.canonical + "#breadcrumb" },
+        }),
+    );
+});
+
+it("does not attribute guest posts to the site owner's profile", () => {
+    const doc = buildSeoDocument(
+        input({
+            pathname: "/posts/guest/",
+            page: { ...input().page, author: "Guest", isArticle: true },
+        }),
+    );
+    expect(doc.openGraph.article?.authors).toBeUndefined();
+    expect(doc.schema["@graph"]).toContainEqual(
+        expect.objectContaining({
+            "@type": "BlogPosting",
+            author: { "@type": "Person", name: "Guest" },
+        }),
+    );
 });

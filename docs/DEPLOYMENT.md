@@ -65,7 +65,7 @@ bun run preview   # 本地预览生产产物
 | 项 | 检查 |
 | --- | --- |
 | Orama | `/orama/documents-v1.bin` 与 `/orama/index.bin` 可访问，搜索弹窗能返回结果 |
-| Sitemap | `/sitemap.xml` 指向实际文章 URL；`promote.export_md: true` 时包含 `/posts/*.md` |
+| Sitemap | `/sitemap.xml` 指向实际文章 URL，排除 noindex 页面与 Markdown 镜像。未提供 robots.txt 时自动生成并声明 sitemap.xml |
 | Feed | `/rss.xml`、`/atom.xml` 的日期与站点时区一致 |
 | 字体 | `dist/_astro/fonts/` 含分片 WOFF2，HTML `head` 有同源 `preload` |
 | 分享图 | `/og/<hash>.webp` 可公开访问，`og:image` 为绝对地址 |

@@ -13,7 +13,7 @@ import {
     getSiteData,
 } from "@utils/config-utils";
 import { toMachineDateTime } from "@utils/semantic-time";
-import { buildSeoDocument, type SeoPageInput } from "@utils/seo-document";
+import { buildSeoDocument, type SeoPageInput, serializeSeoSchema } from "@utils/seo-document";
 import { SEO } from "astro-seo-kit";
 import packageJson from "../../../../package.json" with { type: "json" };
 import authorStylesUrl from "../../../styles/generated-author.css?url";
@@ -44,11 +44,10 @@ const seo = buildSeoDocument({
             : rawPage.updated,
     },
     pathname: Astro.url.pathname,
-    protocol: Astro.url.protocol,
     exportMarkdown: Boolean(promoteConfig?.export_md),
     version: packageJson.version,
 });
-const ldJson = JSON.stringify(seo.schema).replace(/<\//gu, "<\\/");
+const ldJson = serializeSeoSchema(seo.schema);
 ---
 
 <head>

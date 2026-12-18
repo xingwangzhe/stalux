@@ -71,12 +71,12 @@ describe("generated asset references", () => {
     it("validates the stylesheet itself inside a content-hashed directory", () => {
         const missing = findMissingAssetReferences(
             new Map([
-                ["index.html", '<link href="/_astro/oldhash0/s.css">'],
-                ["posts/index.html", '<link href="/_astro/newhash0/s.css">'],
+                ["index.html", '<link href="/_astro/oldhash0.css">'],
+                ["posts/index.html", '<link href="/_astro/newhash0.css">'],
             ]),
-            new Set(["/_astro/oldhash0/font.woff2", "/_astro/newhash0/s.css"]),
+            new Set(["/_astro/oldhash0/font.woff2", "/_astro/newhash0.css"]),
         );
 
-        expect(missing).toEqual(["index.html -> /_astro/oldhash0/s.css"]);
+        expect(missing).toEqual(["index.html -> /_astro/oldhash0.css"]);
     });
 });

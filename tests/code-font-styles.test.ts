@@ -10,7 +10,7 @@ const face =
     '@font-face{font-family:"Google Sans Code-abc123";src:url("/_astro/fonts/code.woff2");font-style:normal;}';
 const variable = ':root{--font-code:"Google Sans Code-abc123",monospace;}';
 const base = '@property --stalux-bg-choice{syntax:"<integer>";inherits:false;initial-value:1}';
-const href = "/_astro/base/s.css";
+const href = "/_astro/base.css";
 
 function page(attributes = "", parent = "") {
     return `<!doctype html><html><head>${parent}<link rel="stylesheet" href="${href}"${attributes}><style>${face}${variable}</style></head><body><p>Code</p></body></html>`;
@@ -38,9 +38,9 @@ describe("shared code font styles", () => {
         const emit = createHtmlMutationEmitter(input, document);
         const deps = new Set<string>();
         const hash = await createCodeFontStyles(output, cache).move(document, deps);
-        expect(hash).toMatch(/^[a-f\d]{12}$/u);
+        expect(hash).toMatch(/^[\w-]{10}$/u);
         expect(deps).toEqual(new Set([path.join(output, href.slice(1))]));
-        const link = `/_astro/${hash}/s.css`;
+        const link = `/_astro/${hash}.css`;
         const file = path.join(output, link.slice(1));
         const family = `Google Sans Code-${Bun.SHA256.hash(face.replaceAll("Google Sans Code-abc123", "Google Sans Code"), "hex").slice(0, 12)}`;
         const expected = `${base}\n${face.replaceAll("Google Sans Code-abc123", family)}`;

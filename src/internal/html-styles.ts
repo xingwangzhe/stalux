@@ -3,7 +3,10 @@ import { type DefaultTreeAdapterMap, defaultTreeAdapter } from "parse5";
 type Element = DefaultTreeAdapterMap["element"];
 
 /** Astro's router preloads head styles only; EC emits its shared CSS inside the first block. */
-export function promoteCodeStyles(document: DefaultTreeAdapterMap["document"]): number {
+export function promoteCodeStyles(
+    document: DefaultTreeAdapterMap["document"],
+    aliases?: ReadonlyMap<string, string>,
+): number {
     let head: Element | undefined;
     const links: Element[] = [];
     function visit(node: DefaultTreeAdapterMap["node"], inCode = false) {
@@ -32,6 +35,8 @@ export function promoteCodeStyles(document: DefaultTreeAdapterMap["document"]): 
             link.namespaceURI,
             link.attrs.map((a) => ({ ...a })),
         );
+        const href = promoted.attrs.find((a) => a.name === "href");
+        if (href) href.value = aliases?.get(href.value) ?? href.value;
         defaultTreeAdapter.detachNode(link);
         defaultTreeAdapter.appendChild(head, promoted);
     }

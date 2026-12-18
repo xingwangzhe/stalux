@@ -107,6 +107,7 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
     let cacheDir = "";
 
     let trailingSlash = false;
+    const excludedPages = new Set<string>();
     let siteOrigin: string | undefined;
     let bodyFont: Buffer | undefined;
 
@@ -395,7 +396,9 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
             },
 
             "astro:build:done": async ({ dir, logger }) => {
+                excludedPages.clear();
                 await optimizeStaticOutput({
+                    excludedPages,
                     outDir: Bun.fileURLToPath(dir),
                     publicDir,
                     cacheDir,
@@ -413,7 +416,7 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
     const bundled: AstroIntegration[] = [coreIntegration];
 
     if (opt.sitemap !== false) {
-        bundled.push(...createSitemapIntegrations(opt, () => trailingSlash));
+        bundled.push(...createSitemapIntegrations(opt, () => trailingSlash, excludedPages));
     }
 
     if (opt.expressiveCode !== false) {

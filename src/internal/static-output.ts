@@ -32,11 +32,13 @@ import {
     upgradeCoverImages,
     upgradeProseWebps,
 } from "./post-cover";
+import { hasNoindex, sitemapPath } from "./sitemap-policy";
 
 interface StaticOutputOptions {
     outDir: string;
     publicDir: string;
     cacheDir: string;
+    excludedPages?: Set<string>;
     siteOrigin: string | undefined;
     trailingSlash: boolean;
     bodyFont?: Buffer | undefined;
@@ -47,6 +49,7 @@ export async function optimizeStaticOutput({
     outDir,
     publicDir,
     cacheDir,
+    excludedPages,
     siteOrigin,
     trailingSlash,
     bodyFont,
@@ -62,6 +65,21 @@ export async function optimizeStaticOutput({
     // Astro's Markdown image transform drops arbitrary lazy-loading hints
     // added during HAST processing. Reapply the policy to emitted HTML.
     const outputFiles = [...new Bun.Glob("**/*").scanSync({ cwd: outDir, onlyFiles: true })].sort();
+    // EC emits a separate route outside Vite. Keep it available for direct consumers.
+    const codeAliases = new Map<string, string>();
+    for (const entry of outputFiles) {
+        if (!/^_astro\/ec\.[\w-]+\.css$/u.test(entry)) continue;
+        const css = await Bun.file(path.join(outDir, entry)).text();
+        const hash = Buffer.from(Bun.SHA256.hash(css, "hex"), "hex")
+            .toString("base64url")
+            .slice(0, 10);
+        const target = `_astro/${hash}.css`;
+        const file = Bun.file(path.join(outDir, target));
+        if ((await file.exists()) && (await file.text()) !== css)
+            throw new Error(`CSS hash collision: ${target}`);
+        await Bun.write(file, css);
+        codeAliases.set(`/${entry}`, `/${target}`);
+    }
     const sourceDir = Bun.fileURLToPath(new URL("../", import.meta.url));
     const resolveModule = (id: string) => Bun.resolveSync(id, sourceDir);
     const requireModule = createRequire(import.meta.url);
@@ -131,7 +149,7 @@ export async function optimizeStaticOutput({
         pageFontData?.fontBuffer,
         // Track referenced files regardless of extension, including SVG/AVIF.
         outputFiles.map((entry) => path.join(outDir, entry)),
-        JSON.stringify([sharedFontKey, siteOrigin, trailingSlash]),
+        JSON.stringify([sharedFontKey, siteOrigin, trailingSlash, [...codeAliases]]),
     );
     let cacheHits = 0;
     let reusedParses = 0;
@@ -161,6 +179,7 @@ export async function optimizeStaticOutput({
         const output = path.join(outDir, entry);
         const parsed = parsedPages.take(entry);
         const before = parsed?.html ?? (await Bun.file(output).text());
+        if (excludedPages && hasNoindex(before)) excludedPages.add(sitemapPath(entry));
         const cached = await outputCache.get(entry, before);
         if (
             cached &&
@@ -188,7 +207,7 @@ export async function optimizeStaticOutput({
         const emitHtml = createHtmlMutationEmitter(before, document, siteOrigin, trailingSlash);
         // Preserve the loading order of authored images when diagrams become lazy assets.
         const images = findHtmlImages(before, document);
-        if (before.includes("expressive-code")) promoteCodeStyles(document);
+        if (before.includes("expressive-code")) promoteCodeStyles(document, codeAliases);
         let pageDiagrams: string[] | undefined;
         if (before.includes("satteri-mermaid-")) {
             const saved = await diagrams.externalize(document);

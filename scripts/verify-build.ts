@@ -191,16 +191,20 @@ function verifyCodeStylePlacement(
         for (const child of node.childNodes) verifyCodeStylePlacement(child, inHead, inCode);
 }
 verifyCodeStylePlacement(parse(pages.post));
-assert(
-    /<head[\s\S]*?href="[^"<>]*\/ec\.[^"<>]+\.css"[\s\S]*?<\/head>/u.test(pages.post),
-    "code fixture has no prepared EC stylesheet",
-);
 
 // The source template locks code blocks to dark-plus, including on light systems.
 let darkCodeBackgrounds = 0;
 for (const file of [
     ...new Bun.Glob("*").scanSync({ cwd: path.join(dist, "_astro"), onlyFiles: true }),
 ].filter((name) => /^ec\..*\.css$/u.test(name))) {
+    const codeCss = await read(`_astro/${file}`);
+    const shortName = Buffer.from(Bun.SHA256.hash(codeCss, "hex"), "hex")
+        .toString("base64url")
+        .slice(0, 10);
+    assert(
+        pages.post.split("</head>")[0]?.includes(`href="/_astro/${shortName}.css"`),
+        "missing hashed EC stylesheet",
+    );
     walkCss(parseCss(await read(`_astro/${file}`)), (node) => {
         if (node.type === "Declaration" && node.property === "--ec-codeBg") {
             assert(generate(node.value) === "#1e1e1e", "code background must stay dark-plus");
@@ -394,13 +398,10 @@ for (const file of walk(dist).filter((file) => file.endsWith(".html"))) {
 const sitemap = await read("sitemap-0.xml");
 assert((await read("sitemap.xml")) === sitemap, "sitemap.xml must match the single sitemap output");
 assert(
-    sitemap.includes("/posts/0035a0ee.md</loc>"),
-    "sitemap is missing the generated Markdown post endpoint",
+    sitemap.includes("/posts/0035a0ee") && !sitemap.includes(".md</loc>"),
+    "sitemap must list HTML articles and omit Markdown mirrors",
 );
-assert(
-    !sitemap.includes("/about.md</loc>"),
-    "sitemap contains a non-canonical Markdown page endpoint",
-);
+assert(!/\/(?:tags|categories)(?:\/|<)/u.test(sitemap), "sitemap contains a taxonomy page");
 assert(!sitemap.includes("<lastmod>"), "sitemap contains synthetic build-time lastmod values");
 
 const sitemapLocs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/gu)].map((match) => match[1] ?? "");
@@ -601,6 +602,22 @@ for (const post of postIndex) {
         if ("childNodes" in node) for (const child of node.childNodes) collectSocialMeta(child);
     }
     collectSocialMeta(parse(html));
+    const canonical = html.match(/<link rel="canonical" href="([^"]+)"/u)?.[1];
+    assert(
+        canonical && canonical === socialMeta.get("og:url"),
+        `${post.url} canonical and OG disagree`,
+    );
+    const nodes = [
+        ...html.matchAll(/<script[^>]+type="application\/ld\+json"[^>]*>([\s\S]*?)<\/script>/gu),
+    ].flatMap((match) => JSON.parse(match[1] ?? "{}")["@graph"] ?? []);
+    const page = nodes.find((node) => node["@type"] === "WebPage" && node["@id"] === canonical);
+    const article = nodes.find((node) => node["@type"] === "BlogPosting" && node.url === canonical);
+    assert(
+        article &&
+            page?.mainEntity?.["@id"] === article["@id"] &&
+            article.mainEntityOfPage?.["@id"] === canonical,
+        `${post.url} JSON-LD must link the article and canonical page in both directions`,
+    );
     const sharingImage = socialMeta.get("og:image");
     assert(
         sharingImage && /^https?:\/\//u.test(sharingImage),

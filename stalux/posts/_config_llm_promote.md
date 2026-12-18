@@ -41,7 +41,7 @@ promote: {
 
 ## Markdown export
 
-`export_md` defaults to `false`. Only a strict `true` emits Markdown mirrors for the homepage, posts, about, words, links, archives, categories and tags. Published article URLs are `/posts/{abbrlink}.md` and are included in the sitemap when enabled; other Markdown mirrors stay filtered by default.
+`export_md` defaults to `false`. Only a strict `true` emits Markdown mirrors for the homepage, posts, about, words, links, archives, categories and tags. Published article URLs are `/posts/{abbrlink}.md` when enabled. The sitemap excludes all Markdown mirrors.
 
 Article frontmatter is serialized from parsed collection metadata with a YAML Document AST. The original body is preserved and a copyright footer is appended. Exports preserve content, rather than the exact original frontmatter formatting. Draft articles are excluded.
 

@@ -71,7 +71,7 @@ export function resolveSiteTimezone(config: ConfigMap): string {
  */
 export function getSite(config: ConfigMap, contextSite?: string): string {
     const siteData = getSiteConfig(config);
-    const configUrl = siteData.url as string | undefined;
+    const configUrl = (siteData.canonical ?? siteData.url) as string | undefined;
     return (configUrl || contextSite || "").replace(/\/$/u, "");
 }
 
@@ -92,7 +92,10 @@ function escapeMdLinkTitle(text: string | undefined): string {
 
 /** 构建 markdown 列表项 */
 function buildMdLink(title: string, url: string, desc?: string): string {
-    const line = `- [${escapeMdLinkTitle(title)}](${url})`;
+    const destination = url.replace(/[()\\\s<>]/gu, (char) =>
+        char === "(" ? "%28" : char === ")" ? "%29" : encodeURIComponent(char),
+    );
+    const line = `- [${escapeMdLinkTitle(title)}](${destination})`;
     return desc ? `${line}: ${escapeMd(desc)}` : line;
 }
 
@@ -346,16 +349,24 @@ export async function renderIndexMd(
     lines.push(`Lang: ${lang}`);
     lines.push("");
 
-    lines.push(`## ${t("ai.markdownSources")}`);
-    lines.push(buildMdLink("Home", toPublicUrl(site, "/", true)));
-    lines.push(buildMdLink("About", toPublicUrl(site, "/about", true)));
-    lines.push(buildMdLink("Words", toPublicUrl(site, "/words", true)));
-    lines.push(buildMdLink("Links", toPublicUrl(site, "/links", true)));
-    lines.push(buildMdLink("Archives", toPublicUrl(site, "/archives", true)));
-    lines.push(buildMdLink("Categories", toPublicUrl(site, "/categories", true)));
-    lines.push(buildMdLink("Tags", toPublicUrl(site, "/tags", true)));
-    lines.push(buildMdLink("LLMs.txt", `${site}/llms.txt`));
-    lines.push(buildMdLink("LLMs-full.txt", `${site}/llms-full.txt`));
+    const exportMd = isMarkdownExportEnabled(config);
+    lines.push(`## ${t(exportMd ? "ai.markdownSources" : "ai.pages")}`);
+    for (const [title, path] of [
+        ["Home", "/"],
+        ["About", "/about"],
+        ["Words", "/words"],
+        ["Links", "/links"],
+        ["Archives", "/archives"],
+        ["Categories", "/categories"],
+        ["Tags", "/tags"],
+    ] as const) {
+        if (path === "/about" && !about) continue;
+        lines.push(buildMdLink(title, toPublicUrl(site, path, exportMd)));
+    }
+    for (const file of ["llms.txt", "llms-full.txt"] as const) {
+        if (isAiFileEnabled(config.get("ai-discovery")?.conformance as string | undefined, file))
+            lines.push(buildMdLink(file, `${site}/${file}`));
+    }
     lines.push("");
 
     if (about) {
@@ -365,7 +376,7 @@ export async function renderIndexMd(
     }
 
     lines.push(`## ${t("ai.latestPosts")}`);
-    lines.push(renderPostListMd(posts.slice(0, 10), site, true));
+    lines.push(renderPostListMd(posts.slice(0, 10), site, exportMd));
     return `${lines.join("\n").trimEnd()}\n`;
 }
 
@@ -392,16 +403,13 @@ export async function renderLlmsTxt(
 
     const lines: string[] = [];
 
-    // Lang 头部
+    lines.push(`# ${escapeMd(siteData.title as string) || t("ai.blog")}`);
+    lines.push("");
+    lines.push(`> ${escapeMd(siteData.description as string) || t("ai.blog")}`);
+    lines.push("");
     lines.push(`Lang: ${lang}`);
     lines.push("");
-
-    // H1 与 blockquote
-    lines.push(`# ${(siteData.title as string) || t("ai.blog")}`);
-    lines.push("");
-    lines.push(`> ${escapeMd(siteData.description as string)}`);
-    lines.push("");
-    lines.push(`> ${t("ai.siteLicense")}`);
+    lines.push(t("ai.siteLicense"));
     lines.push("");
 
     // 简介段落
@@ -529,12 +537,14 @@ export async function renderLlmsTxt(
 
     lines.push("## When to use this site");
     lines.push(
-        "Use the read API or Markdown endpoints when you need to search, cite, summarize, or retrieve the author's published technical articles. Start with `/openapi.json` or `/api/posts.json`, then fetch a specific `/posts/{abbrlink}.md` resource. The endpoints are read-only and do not require authentication.",
+        exportMd
+            ? "Read /api/posts.json for published articles and fetch /posts/{abbrlink}.md for the text. Cite the canonical HTML URL in the Markdown frontmatter."
+            : "Read /api/posts.json for published articles. Cite the HTML article URL linked above.",
     );
     lines.push("");
 
     // Optional
-    lines.push(`## ${t("ai.optional")}`);
+    lines.push("## Optional");
     lines.push(buildMdLink(t("ai.rss"), `${site}/rss.xml`));
     lines.push(buildMdLink(t("ai.atom"), `${site}/atom.xml`));
     if (exportMd) {
@@ -567,7 +577,7 @@ export async function renderLlmsFullTxt(
     sections.push("");
     sections.push(`> ${t("ai.fullDatasetDesc")}`);
     sections.push("");
-    sections.push(`- ${t("ai.license")}: CC-BY-NC-SA-4.0`);
+    sections.push(t("ai.siteLicense"));
     sections.push(`- ${t("ai.postCount")}: ${posts.length}`);
     sections.push("");
 
@@ -604,12 +614,17 @@ export async function renderLlmsFullTxt(
         sections.push("---");
         sections.push("");
     }
+    const author = inlineText(config.get("author")?.name as string | undefined);
     for (const post of posts) {
         const title = post.data.title || t("ai.untitled");
         const url = postUrl(site, post.data.abbrlink, false);
         const cc = post.data.cc || "CC-BY-NC-SA-4.0";
         sections.push(`## ${escapeMd(title)}`);
         sections.push(`URL: ${url}`);
+        if (author) sections.push(`Author: ${author}`);
+        sections.push(`Published: ${post.data.date}`);
+        if (post.data.updated) sections.push(`Updated: ${post.data.updated}`);
+        if (post.data.desc) sections.push(`Summary: ${escapeMd(post.data.desc)}`);
         sections.push(`License: ${cc}`);
         sections.push("");
         sections.push((post.body as string) || "");

@@ -1,68 +1,23 @@
-import { existsSync, readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
 import sitemap from "@astrojs/sitemap";
 import type { AstroIntegration } from "astro";
 import type { StaluxOptions } from "../config";
 import { toRoutePath } from "../utils/public-routes";
-import { readBuildSettings } from "./build-settings";
+import { isSitemapPage } from "./sitemap-policy";
 
 export function createSitemapIntegrations(
     opt: StaluxOptions,
     hasTrailingSlash: () => boolean,
+    excludedPages: ReadonlySet<string>,
 ): AstroIntegration[] {
     const userSitemap = opt.sitemap === true || opt.sitemap === false ? undefined : opt.sitemap;
-    const contentDir = opt.contentDir ?? "stalux";
-    const settings = readBuildSettings(opt, process.cwd());
-    const exportMarkdown = settings.promote?.export_md === true;
-    const sitemapSite = opt.site ?? settings.site?.url;
-    const defaultFilter = (page: string) =>
-        exportMarkdown || !new URL(page).pathname.endsWith(".md");
-    const userFilter = userSitemap?.filter;
-    const filter = userFilter
-        ? (page: string) => defaultFilter(page) && userFilter(page)
-        : defaultFilter;
-    const customPages = [...(userSitemap?.customPages ?? [])];
-    if (exportMarkdown) {
-        const postsDir = path.resolve(process.cwd(), contentDir, "posts");
-        if (existsSync(postsDir)) {
-            for (const filename of readdirSync(postsDir)) {
-                if (!(filename.endsWith(".md") || filename.endsWith(".mdx"))) {
-                    continue;
-                }
-                const source = readFileSync(path.join(postsDir, filename), "utf8");
-                const opening = source.startsWith("---\r\n")
-                    ? 5
-                    : source.startsWith("---\n")
-                      ? 4
-                      : 0;
-                if (!opening) continue;
-                const closing = source.indexOf("\n---", opening);
-                if (closing < 0) continue;
-                const frontmatterText = source.slice(opening, closing);
-                const frontmatter = frontmatterText.endsWith("\r")
-                    ? frontmatterText.slice(0, -1)
-                    : frontmatterText;
-                const postData = Bun.YAML.parse(frontmatter) as
-                    | { abbrlink?: string | number; draft?: boolean }
-                    | undefined;
-                if (postData?.draft || postData?.abbrlink == null) continue;
-                if (!sitemapSite) continue;
-                const normalizedSite = sitemapSite.endsWith("/")
-                    ? sitemapSite.slice(0, -1)
-                    : sitemapSite;
-                const url = new URL(
-                    `posts/${encodeURIComponent(String(postData.abbrlink))}.md`,
-                    `${normalizedSite}/`,
-                );
-                customPages.push(url.href);
-            }
-        }
-    }
+    let site: string | undefined;
+    let basePath = "/";
     return [
         sitemap({
             ...userSitemap,
-            customPages,
-            filter,
+            filter: (page) =>
+                isSitemapPage(page, excludedPages, basePath) &&
+                (userSitemap?.filter?.(page) ?? true),
             async serialize(item) {
                 const next = userSitemap?.serialize ? await userSitemap.serialize(item) : item;
                 if (!next) return next;
@@ -75,6 +30,10 @@ export function createSitemapIntegrations(
         {
             name: "stalux/sitemap-alias",
             hooks: {
+                "astro:config:done": ({ config }) => {
+                    site = config.site ? new URL(config.base, config.site).href : undefined;
+                    basePath = config.base.endsWith("/") ? config.base : config.base + "/";
+                },
                 // Run after @astrojs/sitemap has written its output.
                 "astro:build:done": async ({ dir, logger }) => {
                     const base = userSitemap?.filenameBase ?? "sitemap";
@@ -90,6 +49,17 @@ export function createSitemapIntegrations(
                         hasMultipleSitemaps ? indexXml : sourceXml,
                     );
                     logger.info("Generated sitemap.xml");
+                    const robots = new URL("robots.txt", dir);
+                    if (site && !(await Bun.file(robots).exists())) {
+                        const sitemapUrl = new URL(
+                            "sitemap.xml",
+                            site.endsWith("/") ? site : site + "/",
+                        );
+                        await Bun.write(
+                            robots,
+                            `User-agent: *\nAllow: /\n\nSitemap: ${sitemapUrl.href}\n`,
+                        );
+                    }
                 },
             },
         },

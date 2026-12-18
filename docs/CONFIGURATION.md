@@ -182,7 +182,7 @@ promote: {
 | 字段 | 说明 |
 | --- | --- |
 | `llm_promote` | 向 AI 爬虫输出的隐藏版权 / 许可文本，支持 `{author}` `{url}` `{title}` `{cc}`；留空则关闭 |
-| `export_md` | 是否输出文章 Markdown 导出端点，并让 sitemap 收录 `/posts/*.md`；WebMCP 的 `stalux_read_post` 也会优先读取它 |
+| `export_md` | 是否输出文章 Markdown 导出端点，Markdown 镜像不进入 sitemap；WebMCP 的 `stalux_read_post` 也会优先读取它 |
 
 ## AI 发现：`settings["ai-discovery"]`
 

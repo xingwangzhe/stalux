@@ -5,11 +5,12 @@ import type { DefaultTreeAdapterMap } from "parse5";
 type HeadChild = DefaultTreeAdapterMap["childNode"];
 type Element = DefaultTreeAdapterMap["element"];
 
-const stylesheet = /^\/_astro\/[\w-]+\/s\.css$/u;
-const assetHash = /^[a-f\d]{12}$/u;
+const stylesheet = /^\/_astro\/[\w-]+\.css$/u;
+const assetHash = /^[\w-]{10}$/u;
 const fontFaces =
     /^(?:@font-face\{font-family:"Google Sans Code-[a-f\d]+(?: fallback: [^"]+)?"[^}]*\})+/u;
-const hashOf = (css: string) => Bun.SHA256.hash(css, "hex").slice(0, 12);
+const hashOf = (css: string) =>
+    Buffer.from(Bun.SHA256.hash(css, "hex"), "hex").toString("base64url").slice(0, 10);
 
 function isElement(node: HeadChild): node is Element {
     return "tagName" in node;
@@ -22,7 +23,7 @@ export function createCodeFontStyles(outDir: string, cacheDir: string) {
     const styles = new Map<string, Promise<string | undefined>>();
     const variants = new Map<string, Promise<string | undefined>>();
     const assets = new Map<string, Promise<boolean>>();
-    const outputPath = (hash: string) => path.join(outDir, "_astro", hash, "s.css");
+    const outputPath = (hash: string) => path.join(outDir, "_astro", `${hash}.css`);
     const cachePath = (hash: string) => path.join(cacheDir, `${hash}.css`);
 
     async function restore(hash: string): Promise<boolean> {
@@ -34,6 +35,9 @@ export function createCodeFontStyles(outDir: string, cacheDir: string) {
                     .text()
                     .catch(() => undefined);
                 if (!css || hashOf(css) !== hash) return false;
+                const existing = Bun.file(outputPath(hash));
+                if ((await existing.exists()) && (await existing.text()) !== css)
+                    throw new Error(`CSS hash collision: ${hash}`);
                 await Bun.write(outputPath(hash), css);
                 return true;
             })();
@@ -107,7 +111,7 @@ export function createCodeFontStyles(outDir: string, cacheDir: string) {
         if (!name) return;
         // Astro derives its family name from local paths. Key the shared asset to
         // the font rules and font URLs so identical CSS survives checkout moves.
-        const family = `Google Sans Code-${hashOf(faces.replaceAll(name, "Google Sans Code"))}`;
+        const family = `Google Sans Code-${Bun.SHA256.hash(faces.replaceAll(name, "Google Sans Code"), "hex").slice(0, 12)}`;
 
         for (const node of elements) {
             if (
@@ -131,7 +135,7 @@ export function createCodeFontStyles(outDir: string, cacheDir: string) {
             const hash = await emit(source, content, faces.replaceAll(name, family));
             if (!hash) return;
             dependencies.add(source);
-            link.value = `/_astro/${hash}/s.css`;
+            link.value = `/_astro/${hash}.css`;
             text.value = text.value.slice(faces.length).replaceAll(name, family);
             for (const node of elements) {
                 if (node.tagName !== "style" || !attribute(node, "data-stalux-page-font")) continue;

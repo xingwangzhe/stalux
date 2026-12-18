@@ -26,7 +26,6 @@ export interface SeoDocumentInput {
     mediaLinks: string[];
     page: SeoPageInput;
     pathname: string;
-    protocol: string;
     exportMarkdown: boolean;
     version: string;
 }
@@ -44,12 +43,16 @@ export interface SeoDocument {
     schema: Record<string, unknown>;
 }
 
+/** Keep HTML script tokens inert, including comment and double-escaped script states. */
+export function serializeSeoSchema(schema: SeoDocument["schema"]): string {
+    return JSON.stringify(schema).replace(/</gu, "\\u003c");
+}
+
 function normalizeSiteUrl(value: string): string {
     return new URL(value).href.replace(/\/+$/u, "");
 }
 
-function absoluteUrl(value: string, base: string, protocol: string): string {
-    if (value.startsWith("//")) return `${protocol}${value}`;
+function absoluteUrl(value: string, base: string): string {
     return new URL(value, `${base}/`).href;
 }
 
@@ -67,12 +70,18 @@ export function buildSeoDocument(input: SeoDocumentInput): SeoDocument {
             ? title.slice(0, -siteTitleSuffix.length)
             : title;
     const notFound = routeKind === "not-found";
-    const noindex = Boolean(site.noindex) || notFound || Boolean(page.noindex);
+    const taxonomy = routeKind.startsWith("tags-") || routeKind.startsWith("categories-");
+    const noindex = Boolean(site.noindex) || notFound || taxonomy || Boolean(page.noindex);
     const nofollow = Boolean(site.nofollow) || notFound;
     const favicon = site.favicon;
-    const image = absoluteUrl(page.socialImage?.url ?? author.avatar, siteUrl, input.protocol);
+    const image = absoluteUrl(page.socialImage?.url ?? author.avatar, siteUrl);
     const isArticle = page.isArticle ?? false;
-    const isCollection = routeKind.endsWith("-index") || routeKind.endsWith("-detail");
+    const isCollection =
+        routeKind === "archive" ||
+        routeKind === "words" ||
+        routeKind === "links" ||
+        routeKind.endsWith("-index") ||
+        routeKind.endsWith("-detail");
 
     const openGraph: NonNullable<SEOProps["openGraph"]> = {
         title: contentTitle,
@@ -95,7 +104,7 @@ export function buildSeoDocument(input: SeoDocumentInput): SeoDocument {
         openGraph.article = {
             ...(page.date ? { publishedTime: page.date } : {}),
             ...(page.updated ? { modifiedTime: page.updated } : {}),
-            ...(page.author ? { authors: [page.author] } : {}),
+            ...(page.author === author.name ? { authors: [toPublicUrl(siteUrl, "/about")] } : {}),
             ...(page.categories?.length ? { section: page.categories[0] } : {}),
             ...(page.tags?.length ? { tags: page.tags } : {}),
         };
@@ -145,7 +154,7 @@ export function buildSeoDocument(input: SeoDocumentInput): SeoDocument {
     ];
 
     const sameAs = input.mediaLinks.filter((link) => /^https?:\/\//iu.test(link));
-    const authorImage = absoluteUrl(author.avatar, siteUrl, input.protocol);
+    const authorImage = absoluteUrl(author.avatar, siteUrl);
     const authorEntity = {
         "@type": "Person",
         "@id": `${siteUrl}/#author`,
@@ -198,6 +207,18 @@ export function buildSeoDocument(input: SeoDocumentInput): SeoDocument {
         itemListElement: breadcrumbItems,
     };
 
+    const pageEntity = {
+        "@type": isCollection ? "CollectionPage" : routeKind === "about" ? "AboutPage" : "WebPage",
+        "@id": canonical,
+        url: canonical,
+        name: contentTitle,
+        description: page.description,
+        inLanguage: site.lang,
+        isPartOf: { "@id": websiteEntity["@id"] },
+        breadcrumb: { "@id": breadcrumbEntity["@id"] },
+        ...(routeKind === "about" ? { mainEntity: { "@id": authorEntity["@id"] } } : {}),
+    };
+
     let schema: Record<string, unknown>;
     if (isArticle) {
         schema = {
@@ -207,23 +228,24 @@ export function buildSeoDocument(input: SeoDocumentInput): SeoDocument {
                 authorEntity,
                 publisher,
                 breadcrumbEntity,
+                { ...pageEntity, mainEntity: { "@id": `${canonical}#article` } },
                 {
                     "@type": "BlogPosting",
                     "@id": `${canonical}#article`,
                     headline: contentTitle,
                     description: page.description,
                     url: canonical,
-                    image: page.cover ? absoluteUrl(page.cover, siteUrl, input.protocol) : image,
+                    image: page.cover ? absoluteUrl(page.cover, siteUrl) : image,
                     ...(page.date ? { datePublished: page.date } : {}),
                     ...(page.updated || page.date
                         ? { dateModified: page.updated || page.date }
                         : {}),
                     ...(page.tags?.length ? { keywords: page.tags.join(", ") } : {}),
                     ...(page.categories?.length ? { articleSection: page.categories } : {}),
-                    author: {
-                        "@id": `${siteUrl}/#author`,
-                        ...(page.author ? { name: page.author } : {}),
-                    },
+                    author:
+                        page.author && page.author !== author.name
+                            ? { "@type": "Person", name: page.author }
+                            : { "@id": authorEntity["@id"] },
                     publisher: { "@id": `${siteUrl}/#publisher` },
                     isPartOf: { "@id": `${siteUrl}/#website` },
                     inLanguage: site.lang,
@@ -239,26 +261,7 @@ export function buildSeoDocument(input: SeoDocumentInput): SeoDocument {
     } else {
         schema = {
             "@context": "https://schema.org",
-            "@graph": [
-                websiteEntity,
-                authorEntity,
-                publisher,
-                breadcrumbEntity,
-                {
-                    "@type": isCollection
-                        ? "CollectionPage"
-                        : routeKind === "about"
-                          ? "AboutPage"
-                          : "WebPage",
-                    "@id": canonical,
-                    url: canonical,
-                    name: contentTitle,
-                    description: page.description,
-                    inLanguage: site.lang,
-                    isPartOf: { "@id": `${siteUrl}/#website` },
-                    breadcrumb: { "@id": `${canonical}#breadcrumb` },
-                },
-            ],
+            "@graph": [websiteEntity, authorEntity, publisher, breadcrumbEntity, pageEntity],
         };
     }
 

@@ -63,7 +63,7 @@ export default defineConfig({
 | 插件 | 默认行为 |
 | --- | --- |
 | Markdown | 自动注入 Mermaid（MDAST 识别 + HAST/SVG 渲染）、数学公式（Temml → MathML）、字数统计 / 特性标记、PhotoSwipe 灯箱到默认 `satteri()` processor；math / frontmatter / gfm / 智能标点默认开启 |
-| Sitemap | 构建后生成 `/sitemap.xml`；单文件时复制 `sitemap-0.xml`，多文件时复制索引以保留完整 URL；`promote.export_md: true` 时收录已发布文章的 `/posts/*.md` 导出端点，默认过滤其它页面的 Markdown 镜像端点 |
+| Sitemap | 构建后生成 `/sitemap.xml`；单文件时复制 `sitemap-0.xml`，多文件时复制索引以保留完整 URL；标签和分类的目录页、详情页均标记为 `noindex`，默认允许跟踪链接。地图过滤 noindex 页面及 Markdown 镜像端点 |
 | Expressive Code | 自动打包，默认启用代码块行号 |
 
 如需自定义或关闭内置集成：

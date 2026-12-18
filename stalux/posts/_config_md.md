@@ -140,7 +140,7 @@ Note:
 - `export_md` is a site-level opt-in config, not a per-article frontmatter field.
 - When disabled or omitted, no `.md` export files are generated.
 - Only non-draft articles get post `.md` endpoints.
-- When `promote.export_md` is `true`, published post `.md` endpoints are included in the sitemap. Other Markdown mirrors remain excluded by default.
+- Markdown mirrors remain available when enabled and are excluded from the sitemap.
 - Browser WebMCP reads this export when available, or falls back to Orama indexed plain text when export is disabled. Disabling both sources prevents full article reads.
 
 ## Writing and Validation

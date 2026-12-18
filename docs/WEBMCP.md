@@ -83,3 +83,9 @@ WebMCP 是社区组草案，原生支持取决于浏览器和版本。可用 `bu
 | `/llms.txt`、`/llms-full.txt` | 站点 AI 发现入口 |
 | `/api/posts.json` | 文章元信息索引 |
 | `/openapi.json` | 静态接口描述 |
+
+### 引用文章
+
+从 `/llms.txt` 找到文章后，优先引用 HTML 原文。开启 Markdown 导出时，文章的 YAML 头部包含 `canonical`，与文末原文链接一致。站点配置了 `site.canonical` 时以它为准，未配置时使用站点 URL。HTML 的 JSON-LD 通过 `mainEntity` 和 `mainEntityOfPage` 将网页与文章关联。关闭 Markdown 导出时仍可通过文章索引找到 HTML。
+
+`/llms-full.txt` 是独立的全文入口。需要限制公开范围时，请同时检查 AI 发现配置和 Markdown 导出设置。站点地图只用于发现网页，移除地图中的链接无法阻止公开文件被访问。

@@ -13,9 +13,10 @@ interface MarkdownPostData {
 }
 
 /** Serialize the collection's parsed metadata as block-style YAML; preserve the original Markdown body. */
-export function reconstructMarkdown(data: MarkdownPostData, body = ""): string {
+export function reconstructMarkdown(data: MarkdownPostData, body = "", canonical?: string): string {
     const frontmatter = {
         title: data.title,
+        ...(canonical ? { canonical } : {}),
         ...(data.tags?.length ? { tags: data.tags } : {}),
         ...(data.categories?.length ? { categories: data.categories } : {}),
         date: data.date,
