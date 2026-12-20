@@ -28,7 +28,7 @@ export function getArchiveDescriptionPosition(
     }
     return {
         left: Math.max(16, Math.min(left, viewportWidth - width - 16)),
-        top: Math.max(16, fitsRight ? Math.min(top, viewportHeight - height - 16) : top),
+        top: Math.max(16, Math.min(top, viewportHeight - (maxHeight ?? height) - 16)),
         ...(maxHeight === undefined ? {} : { maxHeight }),
     };
 }

@@ -1,9 +1,12 @@
 #!/bin/sh
-# pre-push hook: require Biome's unified quality check before allowing a push.
+# Prove project invariants before checking style and types.
 
 # Always run from the repository root so package.json is found regardless of cwd
 REPO_ROOT=$(git rev-parse --show-toplevel)
 cd "$REPO_ROOT" || exit 1
+
+echo "▶ Proving project invariants..."
+bun run proof || exit 1
 
 echo "▶ Running Biome check..."
 if ! bun run check; then
@@ -20,4 +23,4 @@ if ! bun run astro:check; then
     exit 1
 fi
 
-echo "✓ Biome and Astro checks passed, push allowed."
+echo "✓ Proof, Biome and Astro checks passed, push allowed."

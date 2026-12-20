@@ -441,7 +441,7 @@ it("keeps the first twelve article blocks on the eager face without removing lat
         );
         expect(result?.filename).toBe(firstOnly?.filename);
         expect(serialize(doc)).toContain(tail);
-        expect(serialize(doc)).toContain(`unicode-range:U+4E00-4E8B`);
+        expect(serialize(doc)).toContain("unicode-range:U+4E00-4E8B");
     } finally {
         rmSync(root, { recursive: true, force: true });
     }
@@ -463,4 +463,36 @@ it("does not preload characters displayed only with a native UI font", async () 
     } finally {
         rmSync(root, { recursive: true, force: true });
     }
+});
+
+it("counts only distinct visible deferred glyphs outside the eager set at the 128 boundary", async () => {
+    const root = mkdtempSync(join(tmpdir(), "stalux-font-threshold-"));
+    try {
+        const font = readFileSync("src/assets/fonts/LXGWWenKai-Regular.woff2");
+        const late = Array.from({ length: 128 }, (_, i) => String.fromCodePoint(0x4e00 + i)).join(
+            "",
+        );
+        for (const count of [127, 128]) {
+            const doc = parse(
+                `<p>甲</p><div data-stalux-font-later>甲0一${late.slice(0, count)}<span hidden>乙</span><span data-stalux-system-font>丙</span></div>`,
+            );
+            const result = await writePageFontSubsetIntoDocumentAsync(doc, font, root);
+            expect(result).toBeDefined();
+            expect(Boolean(result?.laterFont)).toBe(count === 128);
+            expect(serialize(doc)).toContain(count === 128 ? "U+4E00-4E7F" : "U+4E00-4E7E");
+        }
+    } finally {
+        rmSync(root, { recursive: true, force: true });
+    }
+});
+
+it("keeps hidden and native-font exclusions ahead of deferred markers in either attribute order", () => {
+    const output = createSharedFontGlyphs();
+    collectSharedFontGlyphs(
+        parse(
+            `<header data-stalux-font-group="header"><span class="visible sr-only extra" data-stalux-font-later>甲</span><span data-stalux-article-font hidden>乙</span><span data-stalux-font-later data-stalux-system-font>丙</span><span class="sr-onlyish">丁</span></header>`,
+        ),
+        output,
+    );
+    expect([...output.header]).toEqual(["丁"]);
 });

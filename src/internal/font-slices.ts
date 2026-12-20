@@ -1,4 +1,3 @@
-import { styleNames } from "./style-names.generated.ts";
 /**
  * Build-time CJK font subsetting engine.
  *
@@ -29,6 +28,26 @@ import {
     serialize,
 } from "parse5";
 import { forEachBounded } from "./bounded-tasks";
+import {
+    collectInlineStyles,
+    collectPageGlyphs,
+    collectSharedFontGlyphs,
+    createSharedFontGlyphs,
+    cssGeneratedText,
+    findBody,
+    RESERVED_GLYPHS,
+    type SharedFontGlyphs,
+    type SharedFontGroup,
+} from "./font-glyphs";
+import { formatUnicodeRange, sortGlyphs } from "./unicode-range";
+
+export {
+    collectSharedFontGlyphs,
+    createSharedFontGlyphs,
+    RESERVED_GLYPHS,
+    type SharedFontGlyphs,
+    type SharedFontGroup,
+};
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -40,17 +59,6 @@ const FONT_INPUT = "src/assets/fonts/LXGWWenKai-Regular.woff2";
 /** Code font input paths (variable normal and italic faces) */
 const CODE_FONT_INPUT = "src/assets/fonts/GoogleSansCode.woff2";
 const CODE_FONT_ITALIC_INPUT = "src/assets/fonts/GoogleSansCode-Italic.woff2";
-
-/**
- * Characters always reserved in every page subset, regardless of page content.
- *
- * Digits are extracted from rendered text nodes, so any number produced at
- * runtime (clock, counters, dates, values injected by client scripts) or
- * carried only in attributes would fall outside the subset and render as
- * fallback glyphs — a visible "font splitting" bug. Reserving 0-9 costs
- * ~10 glyphs per page and makes digit rendering unconditional.
- */
-export const RESERVED_GLYPHS = "0123456789";
 
 const preparedFonts = new WeakMap<Buffer, FontSubsetter>();
 
@@ -137,13 +145,6 @@ export interface PageFontSubset {
     laterFont?: { filename: string; sourcePath: string };
 }
 
-export type SharedFontGroup = "header" | "footer";
-
-export interface SharedFontGlyphs {
-    header: Set<string>;
-    footer: Set<string>;
-}
-
 export interface SharedFontSubset {
     group: SharedFontGroup;
     family: string;
@@ -159,25 +160,6 @@ const SHARED_FONT_FAMILIES: Record<SharedFontGroup, string> = {
 };
 
 type HtmlNode = DefaultTreeAdapterMap["node"];
-
-const NON_RENDERED_ELEMENTS = new Set(["script", "style", "template", "title"]);
-const VISUALLY_HIDDEN_CLASSES = new Set([
-    "agent-home-summary",
-    styleNames.classes["agent-home-summary"] ?? "agent-home-summary",
-    "screen-reader-only",
-    "sr-only",
-    "visually-hidden",
-]);
-
-function cssGeneratedText(css: string): string {
-    return [...css.matchAll(/\bcontent\s*:\s*(["'])(.*?)\1\s*(?:!important\s*)?(?:;|\})/gisu)]
-        .map(([, , value]) =>
-            (value ?? "").replace(/\\([\da-f]{1,6})\s?|\\(.)/giu, (_, hex, char) =>
-                hex ? String.fromCodePoint(Number.parseInt(hex, 16)) : char,
-            ),
-        )
-        .join(" ");
-}
 
 function collectStylesheetLinks(node: HtmlNode, output: string[]): void {
     if ("tagName" in node && node.tagName === "link") {
@@ -227,125 +209,6 @@ export async function readLinkedStylesheetText(
         content.push(cache.get(cssPath) ?? "");
     }
     return content.join(" ");
-}
-
-function findBody(node: HtmlNode): HtmlNode | undefined {
-    if ("tagName" in node && node.tagName === "body") return node;
-    if ("childNodes" in node) {
-        for (const child of node.childNodes) {
-            const body = findBody(child);
-            if (body) return body;
-        }
-    }
-    return undefined;
-}
-
-function isHiddenElement(attrs: Array<{ name: string; value: string }>): boolean {
-    let className = "";
-    let style = "";
-    for (const attr of attrs) {
-        if (attr.name === "hidden" || attr.name === "inert") return true;
-        if (attr.name === "class") className = attr.value;
-        if (attr.name === "style") style = attr.value;
-    }
-    if (className && className.split(/\s+/u).some((name) => VISUALLY_HIDDEN_CLASSES.has(name)))
-        return true;
-
-    return (
-        style !== "" &&
-        /(?:^|;)\s*(?:display\s*:\s*none|visibility\s*:\s*hidden|content-visibility\s*:\s*hidden)\s*(?:;|$)/iu.test(
-            style,
-        )
-    );
-}
-
-/** Collect renderable text nodes, including content inside collapsed controls. */
-const CONTROL_CHARACTER = /\p{C}/u;
-function addGlyphs(text: string, output: Set<string>): void {
-    for (const char of text)
-        if (!(output.has(char) || CONTROL_CHARACTER.test(char))) output.add(char);
-}
-
-function collectBodyText(
-    node: HtmlNode,
-    output: Set<string>,
-    skipSharedComponents = false,
-    laterGlyphs?: Set<string>,
-): void {
-    if (node.nodeName === "#text" && "value" in node) {
-        addGlyphs(node.value, output);
-        return;
-    }
-
-    if (!("childNodes" in node) || node.childNodes.length === 0) return;
-    if ("tagName" in node) {
-        if (NON_RENDERED_ELEMENTS.has(node.tagName)) return;
-        // Explicitly native-font UI does not need downloadable WenKai glyphs.
-        if (node.attrs.some(({ name }) => name === "data-stalux-system-font")) return;
-        if (
-            skipSharedComponents &&
-            node.attrs.some(
-                ({ name, value }) =>
-                    name === "data-stalux-font-group" && (value === "header" || value === "footer"),
-            )
-        ) {
-            return;
-        }
-        if (node.attrs.length > 0 && isHiddenElement(node.attrs)) return;
-        if (laterGlyphs && node.attrs.some(({ name }) => name === "data-stalux-article-font")) {
-            collectArticleFontText(node, output, laterGlyphs, skipSharedComponents);
-            return;
-        }
-        if (laterGlyphs && node.attrs.some(({ name }) => name === "data-stalux-font-later")) {
-            collectBodyText(node, laterGlyphs, skipSharedComponents);
-            return;
-        }
-    }
-
-    for (const child of node.childNodes)
-        collectBodyText(child, output, skipSharedComponents, laterGlyphs);
-}
-
-// Keep the whole opening, including any lead image caption and headline text,
-// in the eager font. A second file is used only after the global 128-glyph gate.
-function collectArticleFontText(
-    node: DefaultTreeAdapterMap["element"],
-    primary: Set<string>,
-    later: Set<string>,
-    skipSharedComponents: boolean,
-): void {
-    let index = 0;
-    for (const child of node.childNodes) {
-        const afterOpening =
-            "tagName" in child && !NON_RENDERED_ELEMENTS.has(child.tagName) && index++ >= 12;
-        collectBodyText(child, afterOpening ? later : primary, skipSharedComponents);
-    }
-}
-
-/** Collect common shell glyphs separately so every page can reuse the same files. */
-export function createSharedFontGlyphs(): SharedFontGlyphs {
-    const glyphs: SharedFontGlyphs = { header: new Set(), footer: new Set() };
-    addGlyphs(RESERVED_GLYPHS, glyphs.footer);
-    return glyphs;
-}
-
-export function collectSharedFontGlyphs(
-    document: DefaultTreeAdapterMap["document"],
-    output: SharedFontGlyphs,
-): void {
-    function visit(node: HtmlNode): void {
-        if ("tagName" in node) {
-            const group = node.attrs.find(
-                (attribute) => attribute.name === "data-stalux-font-group",
-            )?.value as SharedFontGroup | undefined;
-            if (group === "header" || group === "footer") {
-                collectBodyText(node, output[group]);
-                return;
-            }
-        }
-        if ("childNodes" in node) for (const child of node.childNodes) visit(child);
-    }
-    visit(document);
 }
 
 const SHARED_FONT_ATTRIBUTE = "data-stalux-font-group";
@@ -556,12 +419,6 @@ export async function scanSharedFontGlyphs(
     return shared;
 }
 
-function sortGlyphs(glyphs: Iterable<string>): string[] {
-    return [...new Set(glyphs)].sort(
-        (a, b) => (a.codePointAt(0) as number) - (b.codePointAt(0) as number),
-    );
-}
-
 /** Build content-addressed header and footer subsets once for the whole site build. */
 export async function writeSharedFontSubsetsAsync(
     fontBuffer: Buffer,
@@ -593,21 +450,6 @@ export async function writeSharedFontSubsetsAsync(
 
 export function sharedFontCacheKey(subsets: readonly SharedFontSubset[]): string {
     return subsets.map(({ group, chars }) => `${group}:${chars.join("")}`).join("\0");
-}
-
-function formatUnicodeRange(chars: readonly string[]): string {
-    const ranges: Array<[number, number]> = [];
-    // preparePageFont already sorts the unique glyphs by code point.
-    for (const char of chars) {
-        const point = char.codePointAt(0) as number;
-        const last = ranges.at(-1);
-        if (last && point === last[1] + 1) last[1] = point;
-        else ranges.push([point, point]);
-    }
-    const format = (point: number) => point.toString(16).toUpperCase().padStart(4, "0");
-    return ranges
-        .map(([start, end]) => `U+${format(start)}${start === end ? "" : `-${format(end)}`}`)
-        .join(",");
 }
 
 /** Create a cached body-font subset containing the page's visible text characters. */
@@ -659,32 +501,15 @@ function preparePageFont(
     excludedChars: ReadonlySet<string> = new Set(),
     splitLater = false,
 ) {
-    const body = findBody(document);
-    if (!body) return;
-
-    const glyphs = new Set<string>();
-    addGlyphs(RESERVED_GLYPHS, glyphs);
-    addGlyphs(extraChars, glyphs);
-    addGlyphs(linkedStylesheetText, glyphs);
-    const styles = collectInlineStyles(document).map((node) => ({ node, text: styleText(node) }));
-    for (const { text } of styles) addGlyphs(cssGeneratedText(text), glyphs);
-    const later = splitLater ? new Set<string>() : undefined;
-    collectBodyText(body, glyphs, true, later);
-    if (later) {
-        for (const char of later) {
-            if (glyphs.has(char) || excludedChars.has(char)) later.delete(char);
-        }
-        if (later.size < 128) {
-            for (const char of later) glyphs.add(char);
-            later.clear();
-        }
-    }
-    for (const char of excludedChars) glyphs.delete(char);
-    // Keep runtime digits available even when the shell subset does not contain them.
-    addGlyphs(RESERVED_GLYPHS, glyphs);
-    const chars = [...glyphs].sort(
-        (a, b) => (a.codePointAt(0) as number) - (b.codePointAt(0) as number),
+    const collected = collectPageGlyphs(
+        document,
+        { linkedStylesheetText, extraChars },
+        excludedChars,
+        splitLater,
     );
+    if (!collected) return;
+    const { glyphs, later, styles } = collected;
+    const chars = sortGlyphs(glyphs);
     if (chars.length === 0) return;
 
     let prepared = preparedFonts.get(fontBuffer);
@@ -696,9 +521,7 @@ function preparePageFont(
         chars,
         prepared,
         styles,
-        laterChars: later
-            ? [...later].sort((a, b) => (a.codePointAt(0) as number) - (b.codePointAt(0) as number))
-            : [],
+        laterChars: later ? sortGlyphs(later) : [],
     };
 }
 
@@ -802,23 +625,6 @@ function renderPageFont(
 }
 
 /** Styles are selected structurally, so examples in scripts/comments/templates are untouched. */
-function collectInlineStyles(document: HtmlNode): DefaultTreeAdapterMap["element"][] {
-    const styles: DefaultTreeAdapterMap["element"][] = [];
-    function visit(node: HtmlNode) {
-        if ("tagName" in node) {
-            if (node.tagName === "template") return;
-            if (node.tagName === "style") styles.push(node);
-        }
-        if ("childNodes" in node) for (const child of node.childNodes) visit(child);
-    }
-    visit(document);
-    return styles;
-}
-
-function styleText(style: DefaultTreeAdapterMap["element"]): string {
-    return style.childNodes.map((node) => ("value" in node ? node.value : "")).join("");
-}
-
 /** Remove previously generated styles by AST identity, never by matching HTML strings. */
 export function removePageFontStyles(document: DefaultTreeAdapterMap["document"]): void {
     function removePreloads(node: HtmlNode): void {

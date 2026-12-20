@@ -26,6 +26,7 @@ README 只保留主题介绍、安装、使用和部署入口，细节都收在�
 | [模块与视图过渡](./MOTION.md) | 55 类可见模块与 Swup / View Transition 设计契约 |
 | [生命周期与静态接口](./RUNTIME.md) | Astro 生命周期、AST 后处理、缓存与静态端点 |
 | [样式维护](./STYLING.md) | UnoCSS 结构、生产类名压缩、布局与验收清单 |
+| [形式化验证](./unicode-proof.md) | 推送前证明、字体区间、队列、归档布局、配色、SEO 和生产产物对照 |
 | [reports](./reports/) | 历史样式精简报告 |
 | 日期化报告 | `runtime-performance-*.md`、`view-transitions-*.md`、`cjk-search-*.md` 等，按主题归档 |
 

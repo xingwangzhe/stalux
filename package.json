@@ -1,6 +1,6 @@
 {
     "name": "@xingwangzhe/stalux",
-    "version": "1.85.0",
+    "version": "1.85.1",
     "description": "Astro blog theme with CJK search and font subsetting. Use from source or as an Astro integration.",
     "keywords": [
         "astro",
@@ -94,6 +94,9 @@
         "astro:check": "bun run astro sync && tsc --project tsconfig.astro-ts7.json --noEmit --runExternalCode",
         "test": "bun --bun vitest",
         "test:run": "bun --bun vitest run",
+        "proof": "bun run proof:unicode && bun run scripts/proofs/queue.ts && bun run scripts/proofs/seo.ts && bun run scripts/proofs/styles.ts && bun run scripts/proofs/layout.ts",
+        "proof:output": "bun run scripts/proofs/output.ts",
+        "proof:unicode": "bun run scripts/proofs/unicode.ts",
         "test:coverage": "bun --bun vitest run --coverage",
         "knip": "bunx --bun knip",
         "verify:build": "bun scripts/verify-build.ts",

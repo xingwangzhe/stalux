@@ -97,6 +97,11 @@ export async function optimizeStaticOutput({
         (entry) => entry.endsWith(".html") && !publicPages.has(entry),
     );
     const parsedPages = createParsedPageCache();
+    const glyphSources = [
+        "internal/font-slices.ts",
+        "internal/font-glyphs.ts",
+        "internal/style-names.generated.ts",
+    ];
     let sharedFonts: Awaited<ReturnType<typeof writeSharedFontSubsetsAsync>> = [];
     let sharedFontKey = "";
     if (pageFontData) {
@@ -106,7 +111,7 @@ export async function optimizeStaticOutput({
             outDir,
             path.join(pageFontData.cacheDir, "shared-glyphs.json"),
             [
-                path.join(sourceDir, "internal/font-slices.ts"),
+                ...glyphSources.map((entry) => path.join(sourceDir, entry)),
                 path.resolve(path.dirname(parserEntry), "../package.json"),
             ],
             parsedPages.parse,
@@ -125,7 +130,8 @@ export async function optimizeStaticOutput({
             ...[
                 "internal/static-output.ts",
                 "internal/code-font-styles.ts",
-                "internal/font-slices.ts",
+                ...glyphSources,
+                "internal/unicode-range.ts",
                 "internal/image-dimensions.ts",
                 "internal/html-images.ts",
                 "internal/html-output.ts",
@@ -138,7 +144,6 @@ export async function optimizeStaticOutput({
                 "internal/post-cover.ts",
                 "internal/page-output-cache.ts",
                 "internal/parsed-page-cache.ts",
-                "internal/style-names.generated.ts",
                 "plugins/feature-flags.ts",
                 "../package.json",
             ].map((entry) => path.join(sourceDir, entry)),
