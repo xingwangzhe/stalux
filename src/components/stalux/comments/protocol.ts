@@ -75,6 +75,7 @@ export class WalineError extends Error {
     constructor(
         readonly status: number,
         message: string,
+        readonly validation?: { field?: string; rule?: string },
     ) {
         super(message);
     }
@@ -106,14 +107,32 @@ export function walineClient(config: CommentsConfig, lifetime: AbortSignal) {
             credentials: "omit",
             redirect: "error",
         });
-        const result = (await response.json()) as { errno?: number; errmsg?: string; data: T };
-        if (!response.ok || result?.errno) {
+        const result = (await response.json()) as {
+            errno?: number;
+            errmsg?: string;
+            field?: string;
+            rule?: string;
+            data?: T;
+        };
+        // Waline can return validation details directly with HTTP 200.
+        const validation =
+            result &&
+            typeof result === "object" &&
+            !("data" in result) &&
+            (typeof result.field === "string" || typeof result.rule === "string")
+                ? {
+                      ...(result.field !== undefined && { field: result.field }),
+                      ...(result.rule !== undefined && { rule: result.rule }),
+                  }
+                : undefined;
+        if (!response.ok || result?.errno || validation) {
             throw new WalineError(
                 response.status,
                 typeof result?.errmsg === "string" ? result.errmsg : "",
+                validation,
             );
         }
-        return result.data;
+        return result.data as T;
     }
 
     const commentRoute = (id: string | number) => `api/comment/${encodeURIComponent(id)}`;

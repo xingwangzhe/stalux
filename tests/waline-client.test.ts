@@ -141,6 +141,19 @@ describe("native Waline rendering", () => {
 });
 
 describe("native Waline API", () => {
+    it("rejects HTTP 200 validation responses for replies", async () => {
+        vi.stubGlobal("fetch", () =>
+            Promise.resolve(Response.json({ field: "comment", rule: "required" })),
+        );
+        const api = walineClient(config, new AbortController().signal);
+        await expect(
+            api.post({ nick: "Guest", comment: "reply", ua: "", url: config.path, pid: 8, rid: 7 }),
+        ).rejects.toMatchObject({
+            status: 200,
+            validation: { field: "comment", rule: "required" },
+        });
+    });
+
     it("uses Waline pagination, sort, canonical path and token over the configured origin", async () => {
         const payload = { count: 1, page: 2, pageSize: 5, data: [], totalPages: 2 };
         const fetch = vi.fn(() => Promise.resolve(Response.json({ errno: 0, data: payload })));

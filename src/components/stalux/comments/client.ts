@@ -68,11 +68,25 @@ export function mountWaline(options: CommentsOptions | CommentsConfig, root: HTM
     let submitting = false;
 
     const showError = (error: unknown) => {
-        if (!signal.aborted)
-            status.textContent =
-                error instanceof WalineError && error.message
-                    ? error.message
-                    : messages.operationError;
+        if (!signal.aborted) {
+            const validation = error instanceof WalineError ? error.validation : undefined;
+            const labels: Record<string, string> = {
+                comment: messages.comment,
+                nick: messages.nick,
+                mail: messages.mail,
+                email: messages.mail,
+                link: messages.link,
+            };
+            const label = validation?.field ? labels[validation.field] : undefined;
+            status.textContent = label
+                ? (validation?.rule === "required"
+                      ? messages.requiredField
+                      : messages.invalidField
+                  ).replace("$0", label)
+                : error instanceof WalineError && error.message
+                  ? error.message
+                  : messages.operationError;
+        }
     };
     const setPreview = (shown: boolean) => {
         preview.hidden = !shown;
@@ -239,6 +253,7 @@ export function mountWaline(options: CommentsOptions | CommentsConfig, root: HTM
         setPreview(false);
         updateCount();
         textarea.focus();
+        textarea.scrollIntoView({ block: "center", behavior: "instant" });
     }
     function insert(value: string) {
         setPreview(false);
