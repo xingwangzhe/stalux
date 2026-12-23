@@ -1,5 +1,4 @@
 /// <reference types="astro/client" />
-/// <reference types="webmcp-types" />
 
 declare module "*.css";
 

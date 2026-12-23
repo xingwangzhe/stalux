@@ -1,6 +1,6 @@
 {
     "name": "@xingwangzhe/stalux",
-    "version": "1.85.3",
+    "version": "1.85.4",
     "description": "Astro blog theme with CJK search and font subsetting. Use from source or as an Astro integration.",
     "keywords": [
         "astro",
@@ -94,7 +94,7 @@
         "astro:check": "bun run astro sync && tsc --project tsconfig.astro-ts7.json --noEmit --runExternalCode",
         "test": "bun --bun vitest",
         "test:run": "bun --bun vitest run",
-        "proof": "bun run proof:unicode && bun run scripts/proofs/queue.ts && bun run scripts/proofs/seo.ts && bun run scripts/proofs/styles.ts && bun run scripts/proofs/layout.ts",
+        "proof": "bun run proof:unicode && bun run scripts/proofs/queue.ts && bun run scripts/proofs/seo.ts && bun run scripts/proofs/styles.ts && bun run scripts/proofs/layout.ts && bun run scripts/proofs/satteri.ts && bun run scripts/proofs/dependencies.ts",
         "proof:output": "bun run scripts/proofs/output.ts",
         "proof:unicode": "bun run scripts/proofs/unicode.ts",
         "test:coverage": "bun --bun vitest run --coverage",
@@ -113,11 +113,11 @@
     },
     "dependencies": {
         "@astrojs/compiler": "^4.0.0",
-        "@astrojs/markdown-satteri": "^0.5.0",
+        "@astrojs/markdown-satteri": "^0.5.1",
         "@astrojs/rss": "^4.0.20",
         "@astrojs/sitemap": "^3.7.8",
         "@expressive-code/plugin-line-numbers": "^0.44.4",
-        "@lucide/astro": "^1.94.0",
+        "@lucide/astro": "^1.96.0",
         "@microsoft/clarity": "^1.0.2",
         "@orama/orama": "3.1.18",
         "@orama/plugin-pt15": "3.1.18",
@@ -146,37 +146,35 @@
         "dompurify": "^3.5.2",
         "html-escaper": "^3.0.3",
         "image-size": "^2.4.0",
-        "magic-string": "^1.5.1",
-        "marked": "^18.4.2",
+        "magic-string": "^1.5.3",
+        "marked": "^18.4.4",
         "parse5": "^8.1.1",
         "photoswipe": "^5.4.4",
-        "satteri": "^0.11.7",
+        "satteri": "^0.12.0",
         "simple-icons": "^16.41.0",
         "swup": "^4.10.0",
         "temml": "^0.14.1",
-        "webmcp-types": "^0.2.1"
+        "vite": "^8.4.5"
     },
     "devDependencies": {
         "@astrojs/ts-content-mapper": "0.2.1",
-        "@biomejs/biome": "^2.6.11",
+        "@biomejs/biome": "^2.6.12",
         "@swup/debug-plugin": "^4.1.0",
         "@types/bun": "^1.5.0",
         "@types/css-tree": "^3.2.0",
         "@types/html-escaper": "^3.0.4",
         "@vitest/coverage-v8": "^5.1.2",
-        "astro": "^7.5.2",
+        "astro": "^7.5.3",
         "happy-dom": "^21.0.4",
         "knip": "^6.57.0",
         "lightningcss": "^1.33.0",
-        "sharp": "^0.35.6",
         "sonda": "^0.14.0",
         "typescript": "7.1.2",
-        "unocss": "^66.14.0",
-        "vite": "^8.4.4",
+        "unocss": "^66.15.0",
         "vitest": "^5.1.2"
     },
     "peerDependencies": {
-        "astro": "^7.5.1"
+        "astro": "^7.5.3"
     },
     "overrides": {
         "@swup/plugin": "4.0.0"
@@ -184,5 +182,8 @@
     "patchedDependencies": {
         "astro-seo-kit@0.1.4": "patches/astro-seo-kit@0.1.4.patch",
         "@xingwangzhe/tags-cloud@1.2.10": "patches/@xingwangzhe%2Ftags-cloud@1.2.10.patch"
+    },
+    "optionalDependencies": {
+        "sharp": "^0.35.6"
     }
 }

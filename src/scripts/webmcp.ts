@@ -18,8 +18,7 @@
 // 浏览器无原生 document.modelContext 时由 polyfill 兜底安装；
 // 有原生实现或已存在 WebMCP-aware 扩展时，polyfill 检测到后自动 no-op。
 // ESM entry exports installWebMCP; importing it alone does not install the API.
-import { installWebMCP } from "@w3c/webmcp-polyfill";
-import type { WebMCP } from "webmcp-types";
+import { installWebMCP, type WebMCP } from "@w3c/webmcp-polyfill";
 import { createPostLookup } from "../utils/post-lookup";
 import { sitePath } from "../utils/site-path";
 import { createClientLogger } from "./logger";

@@ -107,3 +107,16 @@ describe("Markdown image loading policy", () => {
         );
     });
 });
+
+it("renders math and GFM through the Astro adapter without rewriting inline code", async () => {
+    const { createSatteriMarkdownProcessor } = await import("@astrojs/markdown-satteri");
+    const { temml } = await import("../src/plugins/satteri-temml");
+    const processor = await createSatteriMarkdownProcessor({
+        features: { math: true, gfm: true },
+        mdastPlugins: [temml()],
+    });
+    const { code } = await processor.render("~~中文~~ $x^2$ `$x^2$`");
+    expect(code).toContain("<del>中文</del>");
+    expect(code).toContain("<msup>");
+    expect(code).toContain("<code>$x^2$</code>");
+});

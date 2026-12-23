@@ -3,6 +3,7 @@ import { readBuildSettings } from "./internal/build-settings";
 import { codeFontVariants } from "./internal/code-font";
 import { compactStylesPlugin } from "./internal/compact-styles.ts";
 import { modernCssTargets } from "./internal/modern-css.ts";
+import { nativeMarkdownPlugin } from "./internal/native-markdown.ts";
 import { createSitemapIntegrations } from "./internal/sitemap-integration";
 import { optimizeStaticOutput } from "./internal/static-output";
 import { styleNames } from "./internal/style-names.generated.ts";
@@ -179,7 +180,7 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
                                 "@xingwangzhe/tags-cloud",
                                 "photoswipe",
                                 "photoswipe/lightbox",
-                            ],
+                            ].map((id) => (isPluginMode ? `@xingwangzhe/stalux > ${id}` : id)),
                         },
                         css: { lightningcss: { targets: modernCssTargets } },
                         build: {
@@ -199,7 +200,11 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
                         plugins: [
                             swupDebugPlugin(command === "dev" || Bun.env.STALUX_SWUP_DEBUG === "1"),
                             ...(command === "build"
-                                ? [markdownPropagationPlugin(), compactStylesPlugin(srcDir)]
+                                ? [
+                                      nativeMarkdownPlugin(srcDir),
+                                      markdownPropagationPlugin(),
+                                      compactStylesPlugin(srcDir),
+                                  ]
                                 : []),
                             staluxComponentsAlias(opt.components, logger.fork("stalux/components")),
                         ],
@@ -219,8 +224,6 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
                     },
                 });
 
-                // 2. 注入全局 CSS
-                injectScript("page-ssr", `import "${srcDir}/styles/generated.css";`);
                 injectScript("page", `import "${srcDir}/scripts/core-runtime.ts";`);
 
                 if (searchEnabled) {

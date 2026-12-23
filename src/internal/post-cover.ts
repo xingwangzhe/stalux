@@ -42,7 +42,7 @@ interface SharpPipeline {
 type SharpFactory = (input: Buffer) => SharpPipeline;
 
 /**
- * `sharp` ships as a dependency of Astro itself and as a dev dependency of the
+ * `sharp` ships as a dependency of Astro itself and as an optional dependency of the
  * theme, so it is present in practice — but it must never become a hard
  * requirement, because a project using another image service would otherwise
  * fail to build at all. Loaded through `require` because the Vite module runner
