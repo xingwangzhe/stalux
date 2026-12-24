@@ -291,7 +291,7 @@
         }
     }
 
-    /* Swup keeps this layer outside its replaceable container. */
+    /* Astro keeps this layer outside its replaceable container. */
     .bg-layer {
         position: fixed;
         inset: 0;

@@ -85,7 +85,7 @@ describe("TOC observer candidates", () => {
     });
 });
 
-it("keeps directory tracking inside its scroll pane and leaves anchor clicks to Swup", () => {
+it("keeps directory tracking inside its scroll pane and leaves anchor clicks to Astro", () => {
     let observerCallback: IntersectionObserverCallback = () => {};
     let tick: FrameRequestCallback = () => {};
     const pane = {

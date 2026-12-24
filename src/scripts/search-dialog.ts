@@ -7,6 +7,7 @@ import { navigate } from "./navigation-client";
 import { createOramaSearch } from "./orama-client";
 
 let pending: ReturnType<typeof loadSearchUi> | undefined;
+const disposers = new WeakMap<Element, () => void>();
 
 const metadataBadge =
     "display:inline-flex;align-items:center;max-inline-size:100%;box-sizing:border-box;padding:.2em .55em;border:1px solid var(--stalux-label-border);border-radius:.45em;overflow-wrap:anywhere;color:var(--stalux-label-ink);background:var(--tag-bg)";
@@ -31,6 +32,7 @@ function attachResultMetadata(root: ShadowRoot) {
         }
     });
     observer.observe(root, { childList: true, subtree: true });
+    return () => observer.disconnect();
 }
 
 function enableModalClose(root: ShadowRoot, template: HTMLTemplateElement) {
@@ -130,6 +132,7 @@ function enableModalClose(root: ShadowRoot, template: HTMLTemplateElement) {
         button.replaceChildren(text, icon.cloneNode(true));
     });
     observer.observe(root, { childList: true, subtree: true });
+    return () => observer.disconnect();
 }
 
 function highlight(text: string, terms: string[]): string {
@@ -209,7 +212,11 @@ export function closeSearchDialog() {
     const box = document.querySelector<InstanceType<typeof OramaSearchBox>>(
         "orama-search-box[data-stalux-search]",
     );
-    if (box) box.open = false;
+    if (!box) return;
+    box.open = false;
+    disposers.get(box)?.();
+    disposers.delete(box);
+    box.remove();
 }
 
 export async function openSearchDialog(signal: AbortSignal) {
@@ -281,8 +288,12 @@ export async function openSearchDialog(signal: AbortSignal) {
         },
     } as NonNullable<typeof box.oramaCoreClientInstance>;
     if (box.shadowRoot) {
-        attachResultMetadata(box.shadowRoot);
-        enableModalClose(box.shadowRoot, anchor);
+        const removeMetadata = attachResultMetadata(box.shadowRoot);
+        const removeClose = enableModalClose(box.shadowRoot, anchor);
+        disposers.set(box, () => {
+            removeMetadata();
+            removeClose();
+        });
     }
     box.shadowRoot?.addEventListener(
         "error",

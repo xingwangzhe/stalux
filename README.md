@@ -6,7 +6,7 @@
 
 # Stalux
 
-Astro blog theme with CJK font subsetting, Orama search, Markdown rendering, Waline comments and Swup navigation.
+Astro blog theme with CJK font subsetting, Orama search, Markdown rendering, Waline comments and Astro ClientRouter navigation.
 
 > **BREAKING CHANGE in v1.70.0.** In `astro.config.ts`, replace `pagefind` with `orama` and move `searchCjk` to `orama.cjk`. WebMCP now reports `source: "orama+metadata"` for full-text search. [Search migration guide](./docs/SEARCH.md)
 

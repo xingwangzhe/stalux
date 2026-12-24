@@ -1,8 +1,9 @@
 /**
- * Desktop hover, focus and individual touch links are handled by Swup.
+ * Desktop hover, focus and individual touch links are handled by Astro.
  * On touch-only homepages, opening the menu may warm its first destination.
  * An idle homepage does not download any other documents.
  */
+import { prefetch } from "astro/virtual-modules/prefetch.js";
 import { registerPageLifecycle } from "./page-runtime";
 
 export function collectMainRouteUrls(
@@ -40,10 +41,9 @@ export function mountRoutePrefetch(): (() => void) | undefined {
         if (cancelled || document.hidden) return;
         const [url] = collectMainRouteUrls();
         if (!url) return;
-        const { swup } = window;
         // Optional warming must not interfere with a reader clicking a link.
         void Promise.resolve()
-            .then<unknown>(() => !cancelled && swup?.preload?.(url, { priority: false }))
+            .then<unknown>(() => !cancelled && prefetch(url))
             .catch(() => undefined);
     };
     const schedule = () => {

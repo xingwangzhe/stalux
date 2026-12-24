@@ -8,7 +8,7 @@
 
 > **v1.70.0 破坏性更新（BREAKING CHANGE）。** 在 `astro.config.ts` 中将 `pagefind` 改为 `orama`，将 `searchCjk` 移到 `orama.cjk`。WebMCP 全文查询的 `source` 改为 `"orama+metadata"`。 [搜索迁移指南](./docs/SEARCH.md)
 
-Astro 博客主题，内置中文字体子集、Orama 搜索、Markdown 渲染、Waline 评论和 Swup 导航。
+Astro 博客主题，内置中文字体子集、Orama 搜索、Markdown 渲染、Waline 评论和 Astro ClientRouter 导航。
 
 [在线演示](https://stalux.needhelp.icu) · [完整文档](./docs/README.md) · [快速开始](#快速开始) · [问题反馈](https://github.com/xingwangzhe/stalux/issues)
 

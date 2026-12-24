@@ -15,7 +15,7 @@ export function mountListReveal(): (() => void) | undefined {
         .filter(
             (element) =>
                 element.hasAttribute("data-stalux-shell-fresh") ||
-                !element.closest("[data-swup-persist]"),
+                !element.closest("[data-astro-transition-persist]"),
         )
         .slice(0, MAX_CONTAINERS);
     if (!containers.length) return;

@@ -217,15 +217,59 @@ html:not(:has([data-stalux-word-target])) [data-stalux-module="word"]:target::af
     }
 }
 
-/* The official plugin prepends its defaults; keep theme color authoritative. */
-html .swup-progress-bar {
+/* Only fade the frozen viewport. The live page owns its stage and background. */
+::view-transition-group(root) {
+    animation: none;
+}
+::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+::view-transition-old(root) {
+    z-index: 1;
+    mix-blend-mode: normal;
+    animation: stalux-depart var(--route-exit, 140ms) cubic-bezier(0.4, 0, 1, 1) both;
+}
+@keyframes stalux-depart {
+    to {
+        opacity: 0;
+    }
+}
+html[data-stalux-loading]::before {
+    content: "";
+    position: fixed;
+    inset: 0 auto auto 0;
     height: 3px;
-    background-color: var(--stalux-accent-color);
+    width: 100%;
+    z-index: 2147483647;
+    background: var(--stalux-accent-color);
+    transform-origin: left;
+    animation: stalux-loading 2s ease-out both;
     pointer-events: none;
 }
-
+@keyframes stalux-loading {
+    from {
+        transform: scaleX(0.08);
+    }
+    to {
+        transform: scaleX(0.93);
+    }
+}
 @media (prefers-reduced-motion: reduce) {
-    html .swup-progress-bar {
-        transition: none;
+    html[data-stalux-loading]::before,
+    ::view-transition-old(root) {
+        animation: none;
+    }
+}
+::view-transition-group(stalux-out) {
+    animation: none;
+}
+::view-transition-old(stalux-out) {
+    animation: stalux-leave var(--route-exit, 140ms) cubic-bezier(0.4, 0, 1, 1) both;
+}
+@keyframes stalux-leave {
+    to {
+        opacity: 0;
+        transform: var(--route-offset, none);
     }
 }

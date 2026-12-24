@@ -16,7 +16,7 @@ function node(label: string, animate: unknown, options: { inPersist?: boolean } 
             right: 1000,
         }),
         closest: (selector: string) =>
-            selector === "[data-swup-persist]" && inPersist ? {} : null,
+            selector === "[data-astro-transition-persist]" && inPersist ? {} : null,
     };
 }
 

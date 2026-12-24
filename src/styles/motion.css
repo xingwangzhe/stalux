@@ -25,9 +25,9 @@
     top: 23px;
 }
 
-/* Only the native return-to-top fragment opts the root into smooth scrolling. */
+/* Smooth scrolling is opt-in for same-document anchors; cross-page swaps remain instant. */
 @media (prefers-reduced-motion: no-preference) {
-    html:not(.is-changing):has(#top:target) {
+    html:not([data-astro-transition]):is([data-stalux-anchor-scroll], :has(#top:target)) {
         scroll-behavior: smooth;
     }
 }

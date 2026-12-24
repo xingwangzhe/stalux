@@ -121,39 +121,35 @@ const pages = {
     notFound: await read("404.html"),
 };
 
-// The generated document must expose one Swup container and a live shell,
-// without silently reintroducing Astro's second navigation controller.
+// One Astro router, one main and a persistent background,
+// including on pages reached by direct entry.
 for (const [route, html] of Object.entries(pages)) {
     let mains = 0;
+    let routers = 0;
     let backgrounds = 0;
     function verifyRouter(node: DefaultTreeAdapterMap["node"], inMain = false): void {
         if ("tagName" in node) {
             const attr = (name: string) => node.attrs.find((item) => item.name === name)?.value;
             inMain ||= node.tagName === "main";
             if (node.tagName === "main" && attr("data-stalux-route") !== undefined) mains++;
-            assert(
-                !(node.tagName === "meta" && attr("name") === "astro-view-transitions-enabled"),
-                `${route} must not enable Astro ClientRouter alongside Swup`,
-            );
-            assert(
-                !node.attrs.some((item) => item.name.startsWith("data-astro-transition-")),
-                `${route} must not emit native transition directives`,
-            );
-            // Astro's built-in prefetch is off: preloading belongs to Swup, and a
-            // marker without that runtime silently does nothing.
-            assert(
-                attr("data-astro-prefetch") === undefined,
-                `${route} must not emit Astro prefetch markers; Swup owns preloading`,
-            );
+            if (node.tagName === "meta" && attr("name") === "astro-view-transitions-enabled")
+                routers++;
             if (attr("data-stalux-background") !== undefined) {
                 backgrounds++;
-                assert(!inMain, `${route} background must stay outside the Swup container`);
+                assert(
+                    attr("data-astro-transition-persist") === "site-background",
+                    `${route} must retain its background`,
+                );
+                assert(!inMain, `${route} background must stay outside main`);
             }
         }
         if ("childNodes" in node) for (const child of node.childNodes) verifyRouter(child, inMain);
     }
     verifyRouter(parse(html));
-    assert(mains === 1 && backgrounds === 1, `${route} is missing its Swup container or shell`);
+    assert(
+        routers === 1 && mains === 1 && backgrounds === 1,
+        `${route} is missing its unique router or shell`,
+    );
 }
 
 assert(pages.archives.includes("data-archive-month"), "archive month groups are missing");

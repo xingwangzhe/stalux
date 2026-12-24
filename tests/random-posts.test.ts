@@ -146,7 +146,7 @@ it("reveals only a completed list, settles the effect and never retains inline o
 });
 it("does not fade a list inside a persisted sidebar shell", async () => {
     container.closest = (selector: string) =>
-        selector === "[data-swup-persist]" ? ({} as Element) : null;
+        selector === "[data-astro-transition-persist]" ? ({} as Element) : null;
     cleanup = mountRandomPosts();
     respond(0, "ready");
     await settle();

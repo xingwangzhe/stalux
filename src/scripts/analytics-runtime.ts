@@ -121,6 +121,10 @@ function flushGooglePages(): void {
 
 /** Monitor only a script created by this integration; a loaded tag stays intact. */
 function monitorTrackerScript(script: HTMLScriptElement, append = false): Promise<void> {
+    // This SDK owns its loading and retry lifecycle. The router must neither
+    // clone the live node nor wait for telemetry before releasing the page.
+    script.dataset.astroExec = "";
+    script.dataset.staluxRuntimeAsset = "";
     return new Promise<void>((resolve, reject) => {
         let settled = false;
         const finish = (error?: Error) => {
@@ -376,6 +380,8 @@ function trackVercountPage(): void {
     script.async = true;
     script.src = "https://events.vercount.one/js";
     script.dataset.staluxVercount = "true";
+    script.dataset.astroExec = "";
+    script.dataset.staluxRuntimeAsset = "";
     document.head.appendChild(script);
 }
 

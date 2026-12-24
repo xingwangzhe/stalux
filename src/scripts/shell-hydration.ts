@@ -1,7 +1,7 @@
 /**
  * Keep a shell's frame, refresh only the parts that describe the page.
  *
- * A `data-swup-persist` node is kept whole by Swup: that is what makes the
+ * A `data-astro-transition-persist` node is kept whole by Astro: that is what makes the
  * sidebars, the header and the footer survive a visit. For a container whose
  * *frame* is stable but whose *contents* belong to the page (the article's TOC,
  * tag list and category list), keeping the node whole would show the previous
@@ -19,10 +19,11 @@ const retained = new WeakSet<Element>();
 
 /** Call before the content is replaced, while the old document is still live. */
 export function markRetainedShells(): void {
-    for (const element of document.querySelectorAll("[data-swup-persist]")) retained.add(element);
+    for (const element of document.querySelectorAll("[data-astro-transition-persist]"))
+        retained.add(element);
 }
 
-/** ParallelPlugin adopts its incoming containers, so preserve only the slots. */
+/** Astro adopts its incoming containers, so preserve only the slots. */
 export function snapshotShellSlots(next: Document): DocumentFragment | undefined {
     const slots = next.querySelectorAll(SLOT);
     if (!slots.length) return;
@@ -39,7 +40,7 @@ export function hydrateShells(next: ParentNode | undefined): number {
         if (!slot) continue;
         // A slot that arrived with the incoming document already holds the right
         // children; replacing them again would dirty layout for nothing.
-        const shell = live.closest("[data-swup-persist]");
+        const shell = live.closest("[data-astro-transition-persist]");
         if (!(shell && retained.has(shell))) continue;
         const incoming = next.querySelector<HTMLElement>(`[data-stalux-shell-slot="${slot}"]`);
         if (!incoming) continue;
@@ -59,9 +60,9 @@ export function hydrateShells(next: ParentNode | undefined): number {
     // A shell that is itself new (first visit to an article, or any move between
     // page types) brings fresh lists with it: they are content, not a kept frame.
     for (const group of document.querySelectorAll<HTMLElement>(
-        "[data-swup-persist] [data-stalux-reveal]",
+        "[data-astro-transition-persist] [data-stalux-reveal]",
     )) {
-        const shell = group.closest("[data-swup-persist]");
+        const shell = group.closest("[data-astro-transition-persist]");
         if (shell && !retained.has(shell) && !group.hasAttribute("data-stalux-shell-fresh"))
             group.setAttribute("data-stalux-shell-fresh", "");
     }

@@ -5,7 +5,7 @@ import PostAuthor from "@components/stalux/posts/postAuthor.astro";
 import RandomPost from "@components/stalux/posts/randomPost.astro";
 ---
 
-<aside class="stalux-sidebar" data-swup-persist="post-sidebar-left">
+<aside class="stalux-sidebar" transition:persist="post-sidebar-left">
     <!-- Modern Web Guidance (html): 侧栏分块用 <section>，不再用通用 <div>。 -->
     <section class="stalux-sidebar-container" data-stalux-module="sidebar">
         <PostAuthor />

@@ -116,9 +116,12 @@ retrySearch?.addEventListener("click", openSearch);
 searchLoading?.addEventListener("cancel", cancelSearch);
 searchLoading?.querySelector("[data-search-dismiss]")?.addEventListener("click", cancelSearch);
 
-document.addEventListener("astro:after-swap", () => {
-    drawer?.close();
+document.addEventListener("astro:before-swap", () => {
+    // Astro moves the persistent header through a disconnected body. Orama's
+    // custom element cannot survive that move; retain the search engine cache,
+    // not a broken modal host. A fresh host is created on the next click.
     cancelSearch();
     searchLoading?.close();
     searchModule?.closeSearchDialog();
 });
+document.addEventListener("astro:after-swap", () => drawer?.close());

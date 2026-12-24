@@ -45,8 +45,8 @@ export function compactCss(css: string, names: Names = styleNames, inline = fals
 }
 
 function compactTokens(value: string, names: Names): string {
-    // Selectors have two namespaces: class names are private, data attribute values are stable.
-    if (value.includes("[data-")) {
+    // Only classes are private. IDs and data attributes are stable across HTML and JS.
+    if (value.includes("[data-") || value.includes("#")) {
         try {
             const selector = parse(value, { context: "selectorList" });
             walk(selector, (node) => {

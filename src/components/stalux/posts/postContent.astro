@@ -14,7 +14,7 @@ interface Props {
     title: string;
     description?: string | undefined;
     // Kept for downstream overrides of this component; the theme's own render
-    // path no longer turns them into any view-transition CSS (Swup owns cues).
+    // path no longer turns them into any view-transition CSS (the route controller owns cues).
     transitionName?: string;
     transitionScope?: "article" | "about";
     date?: string | undefined;
@@ -41,7 +41,8 @@ const mdSourceUrl =
 ---
 
 <article
-    id="swup-article"
+    id="stalux-article"
+    data-stalux-route-fragment="article"
     class="stalux-article"
     data-stalux-motion-stage
     data-stalux-gallery={props.hasImage ? "true" : undefined}

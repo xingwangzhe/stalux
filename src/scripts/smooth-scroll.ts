@@ -20,7 +20,7 @@ const GLIDE_SAFETY_MS = 380;
 
 /**
  * Walk the current document back to the top before the container is replaced.
- * Swup's own between-page reset is instant; animating it after the swap would
+ * Astro's own between-page reset is instant; animating it after the swap would
  * make the new article start wherever the old page happened to be scrolled.
  * Doing it on the outgoing document keeps the incoming page at its real top.
  */

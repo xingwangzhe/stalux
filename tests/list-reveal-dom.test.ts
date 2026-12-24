@@ -79,7 +79,7 @@ it("leaves rows in the route cue visible and still animates later groups", () =>
 
 it("skips retained content, restores and reduced motion", () => {
     const list = group(2);
-    list.setAttribute("data-swup-persist", "");
+    list.setAttribute("data-astro-transition-persist", "");
     expect(mountListReveal()).toBeUndefined();
     list.setAttribute("data-stalux-shell-fresh", "");
     document.documentElement.dataset.staluxVtPreset = "restore";

@@ -618,7 +618,10 @@ describe("native analytics navigation", () => {
         await loadRuntime();
         await Promise.resolve();
         expect(scripts).toHaveLength(1);
-        expect(scripts[0]).toMatchObject({ src: "https://events.vercount.one/js" });
+        expect(scripts[0]).toMatchObject({
+            src: "https://events.vercount.one/js",
+            dataset: { astroExec: "", staluxRuntimeAsset: "" },
+        });
 
         // window.load 上的 page-load 只是同一页的重复信号，不能再追加一份统计脚本。
         page();

@@ -1,8 +1,6 @@
 import type { RouteMotionPreset } from "../utils/route-motion-policy";
 
 export interface RouteMotionEvent {
-    // Retained for integrations using the shared gates with a native transition.
-    // Stalux's Swup router leaves this unset and owns the animation lifecycle.
     viewTransition?: {
         ready?: PromiseLike<unknown>;
         finished?: PromiseLike<unknown>;
@@ -64,7 +62,7 @@ const STAGE = "[data-stalux-motion-stage]";
 const REGION = "[data-stalux-motion-region]";
 // A persist node marks the three-column article shell. Those sidebars keep
 // their identity across visits and must never travel with a route cue.
-const PERSIST = "[data-swup-persist]";
+const PERSIST = "[data-astro-transition-persist]";
 
 /**
  * One gesture, two halves: the exit is shorter than the entry and the pair
@@ -268,7 +266,7 @@ export function offsetTransform(distance: number, axis: "x" | "y"): string {
     return axis === "x" ? `translate3d(${distance}px, 0, 0)` : `translate3d(0, ${distance}px, 0)`;
 }
 
-/** Share Swup's actual content animation with background and analytics consumers. */
+/** Share Astro's actual content animation with background and analytics consumers. */
 export function prepareRouteMotion(event: RouteMotionEvent): RouteMotion {
     const native = event.viewTransition;
     const key = native ?? event;
@@ -276,7 +274,7 @@ export function prepareRouteMotion(event: RouteMotionEvent): RouteMotion {
     if (existing) return existing;
 
     // Installation is a separate gate: before-swap consumers must not mistake
-    // the gap before Swup's incoming animation hook for a completed transition.
+    // the gap before Astro's incoming animation hook for a completed transition.
     const installed = Promise.withResolvers<void>();
     const animationDone = Promise.withResolvers<void>();
     const canceled = Promise.withResolvers<void>();

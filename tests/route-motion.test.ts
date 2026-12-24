@@ -313,7 +313,7 @@ describe("route stage entry motion", () => {
                     right: 1000,
                 }),
                 closest: (selector: string) =>
-                    selector === "[data-swup-persist]" && inPersist ? {} : null,
+                    selector === "[data-astro-transition-persist]" && inPersist ? {} : null,
             } as unknown as HTMLElement,
         };
     }
@@ -337,7 +337,8 @@ describe("route stage entry motion", () => {
             querySelector: (selector: string) => {
                 if (selector === "article.stalux-article") return parts.article ?? null;
                 if (selector === "[data-stalux-motion-region]") return parts.region ?? null;
-                if (selector === "[data-swup-persist]") return parts.mainPersist ? {} : null;
+                if (selector === "[data-astro-transition-persist]")
+                    return parts.mainPersist ? {} : null;
                 return null;
             },
             querySelectorAll: () => parts.content ?? [],
@@ -500,7 +501,7 @@ describe("route stage entry motion", () => {
         const shelled = {
             ...mainOnly,
             animate: vi.fn(),
-            querySelector: (s: string) => (s === "[data-swup-persist]" ? {} : null),
+            querySelector: (s: string) => (s === "[data-astro-transition-persist]" ? {} : null),
         };
         vi.stubGlobal("document", { hidden: false, querySelector: () => shelled });
         const second = prepareRouteMotion({});

@@ -33,7 +33,7 @@ const posts = await getTaxonomyPosts("tags", name);
         count: posts.length,
     })}
 >
-    <section id="swup-taxonomy">
+    <section id="stalux-taxonomy" data-stalux-route-fragment="taxonomy">
         <TagHeader typeKey="tag" type={t("taxonomy.tag")} name={name} count={posts.length} />
         <PostList posts={posts} />
     </section>

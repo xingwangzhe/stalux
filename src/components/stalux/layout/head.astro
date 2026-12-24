@@ -1,6 +1,7 @@
 ---
 import { Font } from "astro:assets";
 import { getCollection } from "astro:content";
+import { ClientRouter } from "astro:transitions";
 import BingClarity from "@components/stalux/analytics/clarity.astro";
 import GoogleAnalytics from "@components/stalux/analytics/google.astro";
 import Umami from "@components/stalux/analytics/umami.astro";
@@ -51,6 +52,7 @@ const ldJson = serializeSeoSchema(seo.schema);
 ---
 
 <head>
+    <ClientRouter fallback="swap" />
     <meta charset="utf-8">
     <SEO
         title={seo.title}

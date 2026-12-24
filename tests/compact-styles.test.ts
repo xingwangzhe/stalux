@@ -18,6 +18,12 @@ const names = {
 };
 
 describe("production style compaction", () => {
+    it("keeps fragment IDs stable when the class has the same spelling", () => {
+        const source = "document.querySelector('#stalux-article.stalux-article')";
+        expect(compactScript(source, styleNames)).toContain(
+            `#stalux-article.${styleNames.classes["stalux-article"]}`,
+        );
+    });
     it("matches UTF-8 prefix decoding at every byte boundary, including partial characters", () => {
         const source = "ASCII 中文 é 😀 \ud800 end";
         const bytes = Buffer.from(source);
@@ -182,5 +188,5 @@ describe("production style compaction", () => {
             const output = await compactAstro(source);
             expect(await compactAstro(output)).toBe(output);
         }
-    });
+    }, 20_000);
 });

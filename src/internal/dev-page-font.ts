@@ -27,7 +27,7 @@ export async function subsetDevResponse(
 
     try {
         const html = await response.clone().text();
-        if (!html.includes('id="swup-main"')) return response;
+        if (!html.includes('id="stalux-main"')) return response;
         const transformed = await subset(html);
         if (transformed === undefined || transformed === html) return response;
         const headers = new Headers(response.headers);

@@ -21,13 +21,13 @@ const { headings = [], tags = [], categories = [] } = Astro.props;
     aside on every article change made the reader watch the sidebar disappear and
     reflow, and it cost a full layout of the new article to do it.
 -->
-<aside class="stalux-sidebar-right" data-stalux-scroll-pane data-swup-persist="post-sidebar-right">
+<aside class="stalux-sidebar-right" data-stalux-scroll-pane transition:persist="post-sidebar-right">
     <!-- Modern Web Guidance (html): 侧栏每一块是独立的内容分组 => <section>，
          而不是通用 <div>；无 aria-label 时不产生额外的 landmark 噪音。 -->
     <section
         class="stalux-sidebar-container"
         data-stalux-module="sidebar"
-        data-swup-persist="post-sidebar-clock"
+        transition:persist="post-sidebar-clock"
     >
         <PostDate />
         <Weather />

@@ -79,20 +79,33 @@ const routeKind = getRouteKind(Astro.url.pathname);
         data-stalux-umami-url={headConfig?.umami?.url}
     >
         <div id="top" tabindex="-1"></div>
-        <header class="stalux-site-header" data-stalux-font-group="header">
+        <header
+            transition:persist="site-header"
+            class="stalux-site-header"
+            data-stalux-font-group="header"
+        >
             <Navs />
         </header>
-        <div data-stalux-nav-sentinel aria-hidden="true"></div>
-        <div data-stalux-scroll-sentinel aria-hidden="true"></div>
+        <div transition:persist="nav-sentinel" data-stalux-nav-sentinel aria-hidden="true"></div>
+        <div
+            transition:persist="scroll-sentinel"
+            data-stalux-scroll-sentinel
+            aria-hidden="true"
+        ></div>
         {llmPromote && (
             <section class="stalux-ai-prompt" data-stalux-ai-prompt aria-label="AI site context">
                 <p>{llmPromote}</p>
             </section>
         )}
-        <div class="bg-layer" data-stalux-background aria-hidden="true">
+        <div
+            transition:persist="site-background"
+            class="bg-layer"
+            data-stalux-background
+            aria-hidden="true"
+        >
             <div data-stalux-background-next></div>
         </div>
-        <main id="swup-main" class="stalux-main" data-stalux-route={routeKind}>
+        <main id="stalux-main" tabindex="-1" class="stalux-main" data-stalux-route={routeKind}>
             <slot />
         </main>
         <Footer />

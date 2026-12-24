@@ -208,7 +208,7 @@ export const shortcutsByFeature: Record<StyleFeature, Record<string, string>> = 
     words: {
         // The width cap lives on the list, not on each row. base.css sets a
         // generic max-width:100% on .stalux-word-list-item in the same cascade
-        // layer, so the two only ever differed by source order — which Swup
+        // layer, so the two only ever differed by source order — which Astro
         // rewrites when it replaces the head during a soft navigation, making
         // the cards full-bleed until a hard reload. Constraining the container
         // removes the order dependency entirely.

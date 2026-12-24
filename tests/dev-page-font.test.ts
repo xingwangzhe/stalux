@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { devFontCacheFilename, subsetDevResponse } from "../src/internal/dev-page-font";
 
-const page = '<!doctype html><html><body><main id="swup-main">按需字体</main></body></html>';
+const page = '<!doctype html><html><body><main id="stalux-main">按需字体</main></body></html>';
 const request = (method = "GET") => new Request("http://localhost/", { method });
 const htmlResponse = (body = page) =>
     new Response(body, {

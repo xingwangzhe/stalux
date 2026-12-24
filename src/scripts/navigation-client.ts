@@ -1,13 +1,5 @@
-import type Swup from "swup";
+import { navigate as astroNavigate } from "astro:transitions/client";
 
-declare global {
-    interface Window {
-        swup?: Swup;
-    }
-}
-
-/** Programmatic theme navigation uses the same controller as ordinary links. */
 export function navigate(href: string): void {
-    if (window.swup) window.swup.navigate(href);
-    else window.location.assign(href);
+    if (new URL(href, location.href).href !== location.href) void astroNavigate(href);
 }

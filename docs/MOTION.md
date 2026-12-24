@@ -1,6 +1,6 @@
 # Stalux 模块与动效设计契约
 
-> 当前替换边界及脚本生命周期以 [Swup 导航与插件边界](./RUNTIME.md#swup-导航与插件边界) 为准，路由出入场的实际参数以 [Swup 页面过渡与生命周期](./view-transitions-swup.md) 的参数表为准。下文保留结构基线、页内动效预算与各模块的减动画策略；其中描述「整 main 替换」「串行出入场」的旧段落不再适用，路由层现在是「旧容器固定后淡出 + 新舞台交叉淡入」两段连续动效。
+> 当前路由边界和动效参数见 [Astro 页面过渡与生命周期](./view-transitions.md)。
 
 日期：2026-10-25。结构基线：Stalux 1.43.1（2a119a30）；来源为《Stalux 页面结构与动效约束审查》及当前源码逐项复核。本文中的动效数值是本轮设计预算；验收报告记录实际实现与测量结果，本文不单独证明无闪白、无卡顿或某个帧率。
 
@@ -26,7 +26,7 @@
 
 | 旧审查（1.39.5） | 当前基线（1.43.1） | 本轮约束 |
 | --- | --- | --- |
-| Astro ClientRouter 与多组 transition:name | view-transitions.ts 仅安装 Swup；Swup 只替换 main | 壳层持久性来自容器替换边界，不依赖已删除的 Astro persist 指令 |
+| Astro ClientRouter | 原生视图过渡与按路由选择的内容交换 | transition:persist 保留公共外壳 |
 | main 原生VT 380/460ms，blur/scale/大位移 | 1.43.1 有 outgoing 140ms 与 incoming 220ms（手机180ms）的整main WAAPI | 本轮收敛为一次区域过渡，不再叠模块入场；长文章和长列表避免整长位移 |
 | priority 卡片与文章有共享标题名 | 当前 postCard/标题无实际 transition:name；旧props仍有兼容留痕 | 不宣称已有共享标题；Canvas词也不冒充DOM共享元素 |
 | 左右侧栏仅≥1600px | 当前仍然如此 | 1440px与手机不安排不存在的侧栏飞入 |
@@ -43,8 +43,8 @@
 | 明确上一篇/下一篇 | 可见引导区≤8px、140–180ms | 手机纯淡入 | 只由真实previous/next意图决定方向 |
 | 列表和长正文 | 内容保持静态与直接可读，路由由有界引导区表达；可见列表分组可一次性层叠（单组≤16项、22ms递增、最长176ms延迟、240ms） | 同左；reduce 不层叠 | 禁止逐段stagger、逐行观察器、长高快照morph |
 | 普通hover/focus/pressed | 120–160ms色彩/透明度，必要时≤2px | 触屏pressed即时 | 不改width、height、字号、行高或grid布局 |
-| 跨页回顶（push/replace，无 hash） | 在出页文档内 160–360ms 二次缓出滚回顶部，随后才替换 main | 同左；reduce 瞬时到位 | 不 await 超过 360ms；wheel/touch/key 可中断；traverse 仍按历史位置恢复 |
-| 同URL、同页hash、历史深位恢复 | 不启动路由入场 | 同左 | hash使用可中断平滑滚动；restore恢复已读位置与焦点 |
+| 跨页回顶（push/replace，无 hash） | 在出页文档内 160–360ms 二次缓出滚回顶部，随后才替换 main | 同左；reduce 瞬时到位 | 不 await 超过 360ms；wheel/touch/key 可中断；traverse 跨页归顶，词卡锚点除外 |
+| 同URL、同页hash、历史深位恢复 | 不启动路由入场 | 同左 | hash使用可中断平滑滚动；restore 恢复焦点，跨页归顶 |
 | 固定外壳（页头、页脚、文章左右侧栏） | 跨页保留节点身份，不参与任何淡入淡出 | 同左 | 只 persist 文章左栏与右栏时钟天气块；正文与评论必须重建 |
 | 背景、页头和页脚 | 持久壳保持，背景只在完整文档首次淡显 | reduce直接显示已解码图 | html/body暗底先到；不将壳层整页截图后再淡出 |
 
@@ -54,7 +54,7 @@
 
 | 模块ID | 模块 | 页面与显示条件 | 基线现有效果 | 路由与交互设计 | 减少动态 | 性能边界 | 源码依据 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `shell-background` | 固定背景与底色 | all-themed-pages；单个 aria-hidden 层 | CSS 首次加载按视口选一张 WebP。 | Swup 路径切换触发重新选图，相邻选图不同。 | 背景静态显示。 | 每次选图只使用一张图。浏览器支持并启用减少数据用量时仅显示底色。 | [src/layouts/Stalux.astro](../src/layouts/Stalux.astro)<br>[src/styles/base.css](../src/styles/base.css) |
+| `shell-background` | 固定背景与底色 | all-themed-pages；单个 aria-hidden 层 | CSS 首次加载按视口选一张 WebP。 | Astro ClientRouter 路径切换触发重新选图，相邻选图不同。 | 背景静态显示。 | 每次选图只使用一张图。浏览器支持并启用减少数据用量时仅显示底色。 | [src/layouts/Stalux.astro](../src/layouts/Stalux.astro)<br>[src/styles/base.css](../src/styles/base.css) |
 | `shell-navigation` | 主导航与当前项 | all-themed-pages；所有主题页 | 桌面导航居中排列，空间不足时自动换行。链接提供颜色与图标反馈。 | 跨页保留位置、尺寸与已有滚动状态。 hover/focus 的文字、底线或底色 120–160ms；active 不改变字重/宽度。 | prefers-reduced-motion: reduce 时去除位移、旋转和循环，状态立即切换；保留焦点、可读内容与功能。 | 只更新当前链接状态，不逐页重测持久导航宽度。 | [src/components/stalux/layout/navs.astro](../src/components/stalux/layout/navs.astro)<br>[src/scripts/navigation.ts](../src/scripts/navigation.ts)<br>[src/styles/rules/common.ts](../src/styles/rules/common.ts) |
 | `shell-mobile-menu` | 手机菜单、按钮与遮罩 | all-themed-pages；窄屏导航模式 | 抽屉 translateX，菜单遮罩。 | 跨页不重播打开动画；导航前收起。 打开/关闭 160–200ms translateX 与遮罩 opacity；按钮即时 pressed；Escape/导航关闭。 | prefers-reduced-motion: reduce 时去除位移、旋转和循环，状态立即切换；保留焦点、可读内容与功能。 | 抽屉只改变 transform；焦点和 aria-expanded 同步；不展开布局高度。 | [src/components/stalux/layout/navs.astro](../src/components/stalux/layout/navs.astro)<br>[src/scripts/navigation.ts](../src/scripts/navigation.ts)<br>[src/styles/rules/common.ts](../src/styles/rules/common.ts) |
 | `shell-search` | Orama 搜索对话框 | 启用 Orama 的主题页；点击搜索后按需加载 | 官方 `orama-search-box` 的弹层行为与懒加载。 | 离开当前页时关闭弹层并恢复焦点，壳中单实例复用。 弹层 opacity 140ms；背景遮罩淡入；输入、结果和加载状态直接可用。 | prefers-reduced-motion: reduce 时去除位移、旋转和循环，状态立即切换；保留焦点、可读内容与功能。 | 不重建搜索索引；不对每条结果 stagger；不在路由快照中保留打开的弹层。 | [src/components/stalux/common/search.astro](../src/components/stalux/common/search.astro)<br>[src/scripts/search-dialog.ts](../src/scripts/search-dialog.ts) |
@@ -86,7 +86,7 @@
 | `tag-cards` | 手机标签卡片集合与条目 | tags；≤768px SSR 卡片；无JS也可访问 | 卡片按文章数字号变化、hover扫光与边框。 | 路由由有界引导区表达；本模块保持可读，仅被所属有界区域实际包含时继承该效果，不再另播入场。 集合一次淡入；条目hover/focus边框/底色120ms，pressed即时。 | prefers-reduced-motion: reduce 时去除位移、旋转和循环，状态立即切换；保留焦点、可读内容与功能。 | 不逐标签stagger；字号由数据决定但不补间；不在切换中重建全部卡片。 | [src/components/stalux/tags/tagsCloud.astro](../src/components/stalux/tags/tagsCloud.astro)<br>[src/styles/rules/tags.ts](../src/styles/rules/tags.ts) |
 | `article-header` | 文章标题、发布日期与更新日期 | post / about；文章；关于页没有日期 | 标题/元信息静态，整体跟随1.43.1 main。 | 路由由有界引导区表达；本模块保持可读，仅被所属有界区域实际包含时继承该效果，不再另播入场。 跟随阅读区域一次淡入；标题可承接明确进入/返回方向的小落点。 | prefers-reduced-motion: reduce 时去除位移、旋转和循环，状态立即切换；保留焦点、可读内容与功能。 | 日期直接输出，不逐字动画；不把长标题几何morph；长标题换行保持正常文流。 | [src/components/stalux/posts/postContent.astro](../src/components/stalux/posts/postContent.astro) |
 | `article-statistics` | 阅读时长、字数与阅读量 | post / about；有对应数据；阅读量可异步 | SSR时长字数，Vercount Loading到数值；区域有占位。 | 路由由有界引导区表达；本模块保持可读，仅被所属有界区域实际包含时继承该效果，不再另播入场。 就绪数值短淡入，固定起点且允许区域扩展。 | prefers-reduced-motion: reduce 时去除位移、旋转和循环，状态立即切换；保留焦点、可读内容与功能。 | 不滚动数字，不隐藏计数器避CLS；首次字体与Loading宽度必须预留空间。 | [src/components/stalux/posts/postContent.astro](../src/components/stalux/posts/postContent.astro)<br>[src/styles/rules/article.ts](../src/styles/rules/article.ts) |
-| `article-source` | Markdown 原文入口 | post；promote.export_md=true；关于页隐藏 | 按钮色彩反馈，原文新标签页。 | 路由由有界引导区表达；本模块保持可读，仅被所属有界区域实际包含时继承该效果，不再另播入场。 hover/focus边框/底色120–160ms，pressed即时。 | prefers-reduced-motion: reduce 时去除位移、旋转和循环，状态立即切换；保留焦点、可读内容与功能。 | 不将.md端点交给Swup；不为导出入口阻塞文章显示。 | [src/components/stalux/posts/postContent.astro](../src/components/stalux/posts/postContent.astro) |
+| `article-source` | Markdown 原文入口 | post；promote.export_md=true；关于页隐藏 | 按钮色彩反馈，原文新标签页。 | 路由由有界引导区表达；本模块保持可读，仅被所属有界区域实际包含时继承该效果，不再另播入场。 hover/focus边框/底色120–160ms，pressed即时。 | prefers-reduced-motion: reduce 时去除位移、旋转和循环，状态立即切换；保留焦点、可读内容与功能。 | 不将.md端点交给Astro ClientRouter；不为导出入口阻塞文章显示。 | [src/components/stalux/posts/postContent.astro](../src/components/stalux/posts/postContent.astro) |
 | `article-summary` | 文章摘要 | post / about；description 非空 | 固定风格静态摘要卡。 | 路由由有界引导区表达；本模块保持可读，仅被所属有界区域实际包含时继承该效果，不再另播入场。 继承正文区域淡入；可用边框轻强调，无独立延迟。 | prefers-reduced-motion: reduce 时去除位移、旋转和循环，状态立即切换；保留焦点、可读内容与功能。 | 摘要文字始终直接可读；不动画卡片height，不逐段文字出现。 | [src/components/stalux/posts/ArticleSummary.astro](../src/components/stalux/posts/ArticleSummary.astro) |
 | `article-body` | 正文与关于页自定义内容 | post / about；正文内容；关于教育经历等用户内容属于此模块实例 | 静态已编译HTML，链接底线/颜色；无段落入场。 | 路由由有界引导区表达；本模块保持可读，仅被所属有界区域实际包含时继承该效果，不再另播入场。 正文保持原位与即时可读；本地链接、复制、灯箱、表格与details使用各自局部反馈。 | prefers-reduced-motion: reduce 时去除位移、旋转和循环，状态立即切换；保留焦点、可读内容与功能。 | 长文不做全长位移/缩放/逐段stagger；内容先可读；不把关于和文章正文误persist。 | [src/components/stalux/posts/postContent.astro](../src/components/stalux/posts/postContent.astro)<br>[src/pages/about.astro](../src/pages/about.astro)<br>[src/styles/content.css](../src/styles/content.css) |
 | `prose-code` | 代码块、复制按钮与横向滚动 | post / about；Markdown代码块存在 | Expressive Code静态高亮，复制控制与可聚焦滚动区。 | 路由由有界引导区表达；本模块保持可读，仅被所属有界区域实际包含时继承该效果，不再另播入场。 复制成功反馈淡入100ms；按钮hover/focus底色120ms；代码内容不移动。 | prefers-reduced-motion: reduce 时去除位移、旋转和循环，状态立即切换；保留焦点、可读内容与功能。 | 关键代码CSS在swap前准备；不逐行高亮动画；横滚保留键盘可用性。 | [src/scripts/code-accessibility.ts](../src/scripts/code-accessibility.ts)<br>[src/styles/generated-prose.css](../src/styles/generated-prose.css)<br>[src/components/stalux/posts/postContent.astro](../src/components/stalux/posts/postContent.astro) |
@@ -98,7 +98,7 @@
 | `article-adjacent-navigation` | 上一篇与下一篇 | post；至少一个相邻文章；缺失方向禁用 | 带 previous/next 意图，箭头hover定向位移。 | 路由由有界引导区表达；本模块保持可读，仅被所属有界区域实际包含时继承该效果，不再另播入场。 hover/focus箭头≤3px/140ms；点击路由仅明确相邻方向可≤8px横向提示。 | prefers-reduced-motion: reduce 时去除位移、旋转和循环，状态立即切换；保留焦点、可读内容与功能。 | disabled不动画；不能把随机/正文链接伪装成时间方向；不拖动整篇长文。 | [src/components/stalux/posts/postNavigation.astro](../src/components/stalux/posts/postNavigation.astro)<br>[src/styles/rules/article.ts](../src/styles/rules/article.ts) |
 | `article-comments` | Waline 评论与加载/重试 | post / about；comment.enabled且serverURL存在 | 异步SDK，评论交互，失败提示/重试。 | 路由由有界引导区表达；本模块保持可读，仅被所属有界区域实际包含时继承该效果，不再另播入场。 容器随父区；SDK就绪可用opacity反馈；错误/重试即时可读。 | prefers-reduced-motion: reduce 时去除位移、旋转和循环，状态立即切换；保留焦点、可读内容与功能。 | 不等待第三方评论阻塞转场；切换文章销毁实例并绑定新path；不捕获整个评论区morph。 | [src/components/stalux/posts/WalineComment.astro](../src/components/stalux/posts/WalineComment.astro)<br>[src/scripts/waline.ts](../src/scripts/waline.ts)<br>[src/scripts/waline-client.ts](../src/scripts/waline-client.ts) |
 | `article-random-posts` | 随机文章与刷新控制 | post；左栏≥1600px | 刷新图标0.6s旋转，列表opacity .5→1。 | 路由由有界引导区表达；本模块保持可读，仅被所属有界区域实际包含时继承该效果，不再另播入场。 刷新不增加人为等待；数据就绪后列表100ms opacity .82→1，busy阻止并发刷新。 | prefers-reduced-motion: reduce 时去除位移、旋转和循环，状态立即切换；保留焦点、可读内容与功能。 | 不让异步结果写回已离开页面；刷新不启动路由动效；不逐项stagger。 | [src/components/stalux/posts/randomPost.astro](../src/components/stalux/posts/randomPost.astro)<br>[src/scripts/random-posts.ts](../src/scripts/random-posts.ts) |
-| `article-table-of-contents` | 目录、当前项与侧栏跟随 | post；右栏≥1600px；无标题显示空文案 | IntersectionObserver选当前标题；仅侧栏平滑跟随，Swup接管锚点。 | 路由由有界引导区表达；本模块保持可读，仅被所属有界区域实际包含时继承该效果，不再另播入场。 当前项底色/边框120ms；目录列表按分组层叠一次（≤16项），目录自身滚动，点击正文锚点平滑定位。 | prefers-reduced-motion: reduce 时去除位移、旋转和循环，状态立即切换；保留焦点、可读内容与功能。 | 不使用scrollIntoView拉动整个页面；hover目录时暂停自动跟随；swap清观察器。 | [src/components/stalux/posts/postToc.astro](../src/components/stalux/posts/postToc.astro)<br>[src/utils/toc-scrollspy.ts](../src/utils/toc-scrollspy.ts) |
+| `article-table-of-contents` | 目录、当前项与侧栏跟随 | post；右栏≥1600px；无标题显示空文案 | IntersectionObserver选当前标题；仅侧栏平滑跟随，Astro ClientRouter接管锚点。 | 路由由有界引导区表达；本模块保持可读，仅被所属有界区域实际包含时继承该效果，不再另播入场。 当前项底色/边框120ms；目录列表按分组层叠一次（≤16项），目录自身滚动，点击正文锚点平滑定位。 | prefers-reduced-motion: reduce 时去除位移、旋转和循环，状态立即切换；保留焦点、可读内容与功能。 | 不使用scrollIntoView拉动整个页面；hover目录时暂停自动跟随；swap清观察器。 | [src/components/stalux/posts/postToc.astro](../src/components/stalux/posts/postToc.astro)<br>[src/utils/toc-scrollspy.ts](../src/utils/toc-scrollspy.ts) |
 | `article-taxonomy` | 文章侧栏标签与分类 | post；右栏≥1600px；空集合有提示 | pill/column链接hover底色。 | 路由由有界引导区表达；本模块保持可读，仅被所属有界区域实际包含时继承该效果，不再另播入场。 hover/focus底色和边框120ms；单项按下即时；跨页时标签/分类分组各层叠一次（≤16项），整块不再整体淡入。 | prefers-reduced-motion: reduce 时去除位移、旋转和循环，状态立即切换；保留焦点、可读内容与功能。 | 同一组件两种kind算同一模块类型；不逐标签动画，不误持久旧文章数据。 | [src/components/stalux/posts/PostTaxonomy.astro](../src/components/stalux/posts/PostTaxonomy.astro)<br>[src/styles/rules/article.ts](../src/styles/rules/article.ts) |
 | `links-collection` | 友链集合 | links；配置 links.sites | 响应式列表网格。 | 路由由有界引导区表达；本模块保持可读，仅被所属有界区域实际包含时继承该效果，不再另播入场。 集合直接可读；页面标题区表达进入，头像按需加载不阻塞集合。 | prefers-reduced-motion: reduce 时去除位移、旋转和循环，状态立即切换；保留焦点、可读内容与功能。 | 不等待全部头像解码，不动画网格重排，不逐卡延迟。 | [src/components/stalux/links/linkList.astro](../src/components/stalux/links/linkList.astro) |
 | `link-card` | 友链卡片、头像与简介 | links；每个友链条目 | 内容上移2px，头像hover650ms旋转，卡片边框/阴影。 | 路由由有界引导区表达；本模块保持可读，仅被所属有界区域实际包含时继承该效果，不再另播入场。 卡片保留≤2px抬升与边框；头像改rotate(3deg)/180ms，focus轮廓反馈。 | prefers-reduced-motion: reduce 时去除位移、旋转和循环，状态立即切换；保留焦点、可读内容与功能。 | 固定头像80×80，懒加载；target=_blank保持；不要所有头像一齐旋转。 | [src/components/stalux/links/linkCard.astro](../src/components/stalux/links/linkCard.astro)<br>[src/styles/rules/links.ts](../src/styles/rules/links.ts) |
@@ -111,7 +111,7 @@
 
 ## 本轮实现映射（待验收数据补齐）
 
-本节已对照本轮实际代码，不把旧基线设计数值当成当前实现。路由由 **Swup + WAAPI 有界引导区**承担；没有启用原生 ViewTransition API 的全页快照，也没有把整个 main 隐藏后等待。长正文、长列表与未选中的模块直接可读，路由效果通过标题/短引导区表达。
+路由由 Astro ClientRouter、原生视图过渡和 WAAPI 共同处理。超过两屏的内容使用淡化和局部引导区位移。
 
 | 实际策略 | 当前实现 |
 | --- | --- |
@@ -131,7 +131,7 @@
 
 | 模块ID | 当前覆盖方式 | 稳定钩子 / 归属 | 实际表现 |
 | --- | --- | --- | --- |
-| `shell-background` | changed-runtime | `[data-stalux-background]` | 首次由 CSS 选图；每次 Swup 路径切换低优先级解码相邻不同的图案，再交叉淡入 300ms。减少动态时立即切换，浏览器支持并启用减少流量时仅保留暗底。 |
+| `shell-background` | changed-runtime | `[data-stalux-background]` | 首次由 CSS 选图；每次 Astro ClientRouter 路径切换低优先级解码相邻不同的图案，再交叉淡入 300ms。减少动态时立即切换，浏览器支持并启用减少流量时仅保留暗底。 |
 | `shell-navigation` | retained-control | `[data-ref="stalux-nav-link"]` | 持久导航原位；保留链接颜色/底线反馈，当前项直接更新。 |
 | `shell-mobile-menu` | retained-control | `[data-ref="stalux-nav-list"], [data-ref="stalux-nav-overlay"]` | 保留抽屉transform与遮罩交互；新增全局reduce规则取消动画。 |
 | `shell-search` | new-css-control | `pagefind-modal#search dialog[open], dialog::backdrop` | 桌面弹层160ms opacity .88→1/Y4px→0；≤640px手机120ms纯淡入；暗遮罩140ms；reduce取消。 |
@@ -175,7 +175,7 @@
 | `article-adjacent-navigation` | new-bounded-visible-cue | `[data-stalux-module="post-navigation"]` | 首次可见有界140ms淡入；保留箭头hover；真实prev/next路由引导区x±8px。 |
 | `article-comments` | new-bounded-visible-cue | `[data-stalux-module="comments"]` | 小于高度预算时首次可见140ms淡入；长评论区保持原位；SDK加载、失败与重试不阻塞转场。 旧80ms delay加350ms/30px入场及box-shadow过渡已删除。 |
 | `article-random-posts` | new-async-update | `[data-stalux-random-posts]` | 请求立即开始，等待时旧列表可读且aria-busy；新点击取消旧请求，revision拒绝过期写回；数据就绪后仅在高度不超过min(420px,视口60%)时100ms opacity .82→1；长标题超高、减动/隐藏直接显示，卸载清理。 |
-| `article-table-of-contents` | retained-control | `[data-toc-active-class]` | 保留当前项边框/底色；只平滑滚动目录pane，正文hash交给Swup。 |
+| `article-table-of-contents` | retained-control | `[data-toc-active-class]` | 保留当前项边框/底色；只平滑滚动目录pane，正文hash交给Astro ClientRouter。 |
 | `article-taxonomy` | retained-control | `.stalux-post-taxonomy-container` | 保留标签/分类链接hover/focus底色；更新新文章数据，不独立入场。 |
 | `links-collection` | stable | `所属内容区域` | 页面引导区表达路由变化；本模块保持可读与原位，不增加独立路由动画。 |
 | `link-card` | new-css-control | `[data-stalux-control="link-card"]` | 旧650ms旋转已移除；头像rotate3deg/180ms，focus轮廓与既有卡片轻抬升保留。 |

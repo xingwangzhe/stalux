@@ -7,7 +7,6 @@ import { nativeMarkdownPlugin } from "./internal/native-markdown.ts";
 import { createSitemapIntegrations } from "./internal/sitemap-integration";
 import { optimizeStaticOutput } from "./internal/static-output";
 import { styleNames } from "./internal/style-names.generated.ts";
-import { swupDebugPlugin } from "./internal/swup-debug-plugin.ts";
 /**
  * Stalux — Astro 博客主题集成入口
  *
@@ -163,19 +162,8 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
                             exclude: ["@w3c/webmcp-polyfill"],
                             // Discover lazy page features before the first visit:
                             // Vite re-optimization would otherwise reload the
-                            // entire document midway through a Swup navigation.
+                            // entire document midway through an Astro navigation.
                             include: [
-                                "swup",
-                                "@swup/a11y-plugin",
-                                "@swup/body-class-plugin",
-                                "@swup/fragment-plugin",
-                                "@swup/parallel-plugin",
-                                "@swup/route-name-plugin",
-                                "@swup/scripts-plugin",
-                                "@swup/head-plugin",
-                                "@swup/js-plugin",
-                                "@swup/preload-plugin",
-                                "@swup/scroll-plugin",
                                 "@microsoft/clarity",
                                 "@xingwangzhe/tags-cloud",
                                 "photoswipe",
@@ -198,7 +186,6 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
                             ),
                         },
                         plugins: [
-                            swupDebugPlugin(command === "dev" || Bun.env.STALUX_SWUP_DEBUG === "1"),
                             ...(command === "build"
                                 ? [
                                       nativeMarkdownPlugin(srcDir),
@@ -209,9 +196,6 @@ export function stalux(options: StaluxOptions = {}): AstroIntegration[] {
                             staluxComponentsAlias(opt.components, logger.fork("stalux/components")),
                         ],
                         define: {
-                            "import.meta.env.STALUX_SWUP_DEBUG": JSON.stringify(
-                                Bun.env.STALUX_SWUP_DEBUG === "1",
-                            ),
                             __STALUX_TRAILING_SLASH__: JSON.stringify(trailingSlash),
                             __STALUX_ORAMA_ENABLED__: JSON.stringify(searchEnabled),
                             __STALUX_SEARCH_CJK__: JSON.stringify(searchCjk),

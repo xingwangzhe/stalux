@@ -123,7 +123,7 @@ export function initTocScrollSpy(activeClass: string): (() => void) | undefined 
 
     for (const h of headings) observer.observe(h);
 
-    // Swup owns anchor scrolling, history and interruption for TOC links too.
+    // Astro owns anchor scrolling, history and interruption for TOC links too.
 
     return () => {
         controller.abort();

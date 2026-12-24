@@ -1,5 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+const preload = vi.hoisted(() => vi.fn());
+vi.mock("astro/virtual-modules/prefetch.js", () => ({ prefetch: preload }));
 vi.mock("../src/scripts/page-runtime", () => ({ registerPageLifecycle: vi.fn() }));
 vi.mock("../src/scripts/logger", () => ({
     createClientLogger: () => ({ debug: vi.fn(), warn: vi.fn() }),
@@ -53,11 +55,13 @@ describe("main route prefetch URLs", () => {
     });
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+    vi.unstubAllGlobals();
+    preload.mockClear();
+});
 
 it("does not prefetch on a touch-only homepage until the menu is opened", async () => {
     const menu = new EventTarget();
-    const preload = vi.fn(async () => undefined);
     const idle = vi.fn((callback: () => void) => {
         callback();
         return 1;
@@ -67,7 +71,6 @@ it("does not prefetch on a touch-only homepage until the menu is opened", async 
         matchMedia: (query: string) => ({ matches: query.includes("pointer: coarse") }),
         requestIdleCallback: idle,
         cancelIdleCallback: vi.fn(),
-        swup: { preload },
     });
     vi.stubGlobal("document", {
         ...documentWith(["https://example.org/archives/", "https://example.org/tags/"]),
@@ -80,18 +83,16 @@ it("does not prefetch on a touch-only homepage until the menu is opened", async 
     expect(preload).not.toHaveBeenCalled();
     menu.dispatchEvent(new Event("click"));
     await vi.waitFor(() => expect(preload).toHaveBeenCalledOnce());
-    expect(preload).toHaveBeenCalledWith("/archives/", { priority: false });
+    expect(preload).toHaveBeenCalledWith("/archives/");
     dispose?.();
 });
 
 it("does not schedule speculative navigation from an idle desktop homepage", () => {
     const idle = vi.fn();
-    const preload = vi.fn();
     const querySelector = vi.fn();
     vi.stubGlobal("window", {
         matchMedia: () => ({ matches: false }),
         requestIdleCallback: idle,
-        swup: { preload },
     });
     vi.stubGlobal("document", {
         documentElement: { dataset: { staluxRoute: "home" } },
