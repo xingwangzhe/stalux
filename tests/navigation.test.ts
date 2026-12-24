@@ -89,8 +89,10 @@ it("responds immediately to a cold search and cancels it on navigation", async (
     button.click();
     expect(loading.open).toBe(true);
     expect(loading.textContent).toContain("Loading");
-    document.dispatchEvent(new Event("astro:after-swap"));
+    document.dispatchEvent(new Event("astro:before-swap"));
+    // Close and cancel before Astro detaches the persistent header.
     expect(loading.open).toBe(false);
+    document.dispatchEvent(new Event("astro:after-swap"));
     await vi.dynamicImportSettled();
     expect(search.openSearchDialog).not.toHaveBeenCalled();
 });
