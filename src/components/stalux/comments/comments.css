@@ -152,6 +152,35 @@
     margin-block-end: 0.6rem;
     justify-content: space-between;
 }
+.wc .wc-submit-bar {
+    padding-block-start: 0.6rem;
+    border-block-start: 1px solid var(--wc-border);
+}
+.wc .wc-submit-bar > .wc-row {
+    margin-inline-start: auto;
+    gap: 0.5rem;
+}
+.wc button.wc-login {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    min-block-size: 44px;
+    padding-inline: 0.85rem;
+    border-color: var(--wc-accent);
+    background: var(--wc-surface);
+    color: var(--wc-accent);
+    font-weight: 600;
+}
+.wc button.wc-login[data-authenticated="true"] {
+    border-color: var(--wc-border);
+    font-weight: 400;
+}
+.wc .wc-submit {
+    min-block-size: 44px;
+    padding-inline: 1rem;
+    font-weight: 600;
+}
 .wc .wc-user {
     display: flex;
     align-items: center;

@@ -101,14 +101,24 @@ export function buildPostContentIndex<T extends IndexablePost>(
     timeZone?: string,
 ): PostContentIndex<T> {
     const times = new Map<T, { date: number; updated: number }>();
+    // A post's update time often equals its publication time, and imports can
+    // share timestamps. Parse each distinct wall-clock value once per index.
+    const timestamps = new Map<string, number>();
+    const timestampFor = (value: string): number => {
+        const cached = timestamps.get(value);
+        if (cached !== undefined) return cached;
+        const timestamp = toTimestamp(value, timeZone);
+        timestamps.set(value, timestamp);
+        return timestamp;
+    };
     for (const post of sourcePosts) {
         // 无时区日期串必须按站点时区解析。漏传会按构建机器时区解释：
         // UTC 构建机上整体偏 8 小时；一旦与带偏移的日期混写，两者相差 8 小时，
         // 排序就会错——首页顺序、上一篇/下一篇、分类「最新」归属都跟着错。
-        const date = toTimestamp(post.data.date, timeZone);
+        const date = timestampFor(post.data.date);
         times.set(post, {
             date,
-            updated: post.data.updated == null ? date : toTimestamp(post.data.updated, timeZone),
+            updated: post.data.updated == null ? date : timestampFor(post.data.updated),
         });
     }
     const posts = sourcePosts.toSorted(

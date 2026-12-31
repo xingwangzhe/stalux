@@ -88,6 +88,62 @@ describe("native Waline configuration", () => {
 });
 
 describe("native Waline rendering", () => {
+    it("keeps sign-in available beside submit when login is required", () => {
+        const options = normalizeConfig(
+            { serverURL: "https://waline.example", login: "force" },
+            defaults,
+        );
+        if (!options) throw new Error("Invalid fixture");
+        const root = document.createElement("section");
+        root.innerHTML = `
+            <form hidden>
+                <div class="wc-identity"><div data-profile></div><span data-login-required></span></div>
+                <fieldset data-guest></fieldset>
+                <fieldset data-editor><textarea></textarea></fieldset>
+                <button data-login><svg></svg><span data-login-label></span></button>
+                <button class="wc-submit"></button>
+                <button data-cancel></button><button data-toggle-preview></button>
+                <output data-count></output><div data-operation></div><div data-preview></div>
+                <div data-status></div>
+            </form>
+            <fieldset data-reactions></fieldset><div data-list-header><h3 data-total></h3></div>
+            <div data-list></div><p data-waline-feedback></p><button data-waline-retry></button><button data-more></button>`;
+        vi.stubGlobal("fetch", () =>
+            Promise.resolve(
+                Response.json({
+                    errno: 0,
+                    data: {
+                        count: 0,
+                        page: 1,
+                        pageSize: 10,
+                        data: [],
+                        totalPages: 0,
+                    },
+                }),
+            ),
+        );
+        const open = vi.spyOn(window, "open").mockReturnValue(null);
+        const dispose = mountWaline(options, root);
+        try {
+            const login = root.querySelector<HTMLButtonElement>("[data-login]");
+            expect(login?.disabled).toBe(false);
+            expect(root.querySelector<HTMLFieldSetElement>("[data-editor]")?.disabled).toBe(true);
+            expect(root.querySelector<HTMLButtonElement>(".wc-submit")?.disabled).toBe(true);
+            expect(root.querySelector<HTMLElement>("[data-login-required]")?.hidden).toBe(false);
+            expect(login?.querySelector("svg")).not.toBeNull();
+            login?.click();
+            expect(open.mock.calls[0]?.[0]?.toString()).toContain(
+                "https://waline.example/ui/login",
+            );
+            expect(root.querySelector("[data-status]")?.textContent).toBe(
+                resolveMessages(options).popupBlocked,
+            );
+        } finally {
+            dispose();
+            open.mockRestore();
+        }
+    });
+
     it.each(["compact", "cached"])(
         "renders defaults and overrides from %s HTML",
         async (format) => {

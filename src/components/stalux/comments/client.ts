@@ -44,6 +44,9 @@ export function mountWaline(options: CommentsOptions | CommentsConfig, root: HTM
     const profile = read("[data-profile]");
     const loginRequired = read("[data-login-required]");
     const login = root.querySelector<HTMLButtonElement>("[data-login]");
+    const loginLabel = login?.querySelector<HTMLElement>("[data-login-label]");
+    const submitButton = root.querySelector<HTMLButtonElement>(".wc-submit");
+    const identity = root.querySelector<HTMLElement>(".wc-identity");
     const operation = read("[data-operation]");
     const preview = read("[data-preview]");
     const previewButton = read<HTMLButtonElement>("[data-toggle-preview]");
@@ -113,13 +116,19 @@ export function mountWaline(options: CommentsOptions | CommentsConfig, root: HTM
         editor.disabled = locked || submitting;
         loginRequired.hidden = !locked;
         profile.hidden = !user;
+        if (identity) identity.hidden = !(user || locked);
         if (user)
             profile.replaceChildren(
                 avatar(user.display_name, user.avatar),
                 node("strong", "", user.display_name),
             );
         else profile.replaceChildren();
-        if (login) login.textContent = user ? messages.logout : messages.login;
+        if (login) {
+            (loginLabel ?? login).textContent = user ? messages.logout : messages.login;
+            login.dataset.authenticated = String(Boolean(user));
+            login.disabled = submitting;
+        }
+        if (submitButton) submitButton.disabled = locked || submitting;
     };
 
     async function load(requestedPage = 1) {

@@ -34,11 +34,6 @@ const messages = config && resolveMessages(config);
                     <span data-login-required hidden>
                         {messages.loginRequired}
                     </span>
-                    {config.login !== "disable" && (
-                        <button type="button" data-login>
-                            {messages.login}
-                        </button>
-                    )}
                 </div>
                 <fieldset data-guest class="wc-meta" hidden={config.meta.length === 0}>
                     {config.meta.map((field) => (
@@ -106,15 +101,36 @@ const messages = config && resolveMessages(config);
                                 </>
                             )}
                         </div>
-                        <div class="wc-row">
-                            <output data-count aria-label={messages.wordLimit.split(".")[0]} />
-                            <button class="wc-submit" type="submit">
-                                {messages.submit}
-                            </button>
-                        </div>
                     </div>
                     {config.turnstileKey && <div data-captcha />}
                 </fieldset>
+                <div class="wc-bar wc-submit-bar">
+                    <output data-count aria-label={messages.wordLimit.split(".")[0]} />
+                    <div class="wc-row">
+                        {config.login !== "disable" && (
+                            <button class="wc-login" type="button" data-login>
+                                <svg
+                                    aria-hidden="true"
+                                    width="18"
+                                    height="18"
+                                    viewBox="0 0 24 24"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    stroke-width="2"
+                                    stroke-linecap="round"
+                                    stroke-linejoin="round"
+                                >
+                                    <path d="M20 21a8 8 0 0 0-16 0" />
+                                    <circle cx="12" cy="7" r="4" />
+                                </svg>
+                                <span data-login-label>{messages.login}</span>
+                            </button>
+                        )}
+                        <button class="wc-submit" type="submit">
+                            {messages.submit}
+                        </button>
+                    </div>
+                </div>
                 {config.emoji.length > 0 && (
                     <fieldset id="wc-emoji" class="wc-emoji" popover aria-label={messages.emoji} />
                 )}
