@@ -1,6 +1,7 @@
 ---
 import { getCollection } from "astro:content";
 import { getSiteData } from "@utils/config-utils";
+import { zonedCalendarParts } from "@utils/dayjs";
 import { createTranslator } from "@utils/i18n";
 
 interface Props {
@@ -14,7 +15,9 @@ const configEntries = await getCollection("config");
 const siteConfig = getSiteData(configEntries);
 const { t } = createTranslator(siteConfig.lang || "zh-CN");
 
-const currentYear = new Date().getFullYear();
+// 版权年份按站点时区取日历年份：EdgeOne Pages 构建机为 UTC，
+// 跨年时段（北京 2027-01-01 00:20 = UTC 2026-12-31 16:20）裸 getFullYear() 会少一年。
+const currentYear = zonedCalendarParts(new Date(), siteConfig.timezone || "Asia/Shanghai").year;
 const copyrightYear =
     props.startYear && props.startYear < currentYear
         ? `${props.startYear}-${currentYear}`
