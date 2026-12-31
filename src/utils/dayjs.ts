@@ -113,21 +113,37 @@ function getTimezoneFormatter(timeZone: string): Intl.DateTimeFormat {
 /**
  * 轻量 format：仅覆盖本项目实际用到的 token。
  * 支持：yyyy MM dd HH mm ss
+ *
+ * 构建期调用必须传入站点时区（timeZone），由 Intl 按该时区提取日历字段，
+ * 禁止依赖构建机器的本地时区；不传 timeZone 时仅保留旧的本地时区行为以向后兼容。
  */
-export function format(date: Date | string | number, formatStr: string): string {
+export function format(date: Date | string | number, formatStr: string, timeZone?: string): string {
     const d = date instanceof Date ? date : new Date(date);
     if (Number.isNaN(d.getTime())) return "";
 
-    // 本地时区（与原先 date-fns format 默认行为一致）
+    const parts = timeZone ? getTimezoneFormatter(timeZone).formatToParts(d) : undefined;
+    const get = (type: Intl.DateTimeFormatPartTypes): string =>
+        parts?.find((p) => p.type === type)?.value ?? "";
+
     // 单次正则替换，避免 replaceAll 链式替换的 token 交叉问题
-    const tokens: Record<string, string> = {
-        yyyy: String(d.getFullYear()),
-        MM: pad2(d.getMonth() + 1),
-        dd: pad2(d.getDate()),
-        HH: pad2(d.getHours()),
-        mm: pad2(d.getMinutes()),
-        ss: pad2(d.getSeconds()),
-    };
+    const tokens: Record<string, string> = parts
+        ? {
+              yyyy: get("year"),
+              MM: get("month"),
+              dd: get("day"),
+              HH: get("hour"),
+              mm: get("minute"),
+              ss: get("second"),
+          }
+        : {
+              // 本地时区（与原先 date-fns format 默认行为一致）
+              yyyy: String(d.getFullYear()),
+              MM: pad2(d.getMonth() + 1),
+              dd: pad2(d.getDate()),
+              HH: pad2(d.getHours()),
+              mm: pad2(d.getMinutes()),
+              ss: pad2(d.getSeconds()),
+          };
     return formatStr.replace(/yyyy|MM|dd|HH|mm|ss/gu, (t) => tokens[t] ?? t);
 }
 

@@ -15,13 +15,17 @@
  */
 
 import { join, resolve } from "node:path";
+import { formatInTimeZone, zonedCalendarParts } from "../src/utils/dayjs.ts";
 
 // ---------------------------------------------------------------------------
 // 默认内容模板数据
 // ---------------------------------------------------------------------------
 
+// 与下方模板的 site.timezone 保持一致；初始化产物不得依赖 CLI 运行机器的本地时区。
+const DEFAULT_SITE_TIMEZONE = "Asia/Shanghai";
+
 function timestamp(): string {
-    return new Date().toISOString().replace("T", " ").slice(0, 19);
+    return formatInTimeZone(new Date(), DEFAULT_SITE_TIMEZONE, "yyyy-MM-dd HH:mm:ss");
 }
 
 function getConfigTemplate(): string {
@@ -36,7 +40,7 @@ export default defineStaluxConfig({
         "description": "A blog built with Stalux theme",
         "accentPreset": "amber",
         "url": "https://example.com",
-        "timezone": "Asia/Shanghai"
+        "timezone": "${DEFAULT_SITE_TIMEZONE}"
     },
     "author": {
         "name": "Your Name",
@@ -82,7 +86,7 @@ export default defineStaluxConfig({
         "buildtime": "${new Date().toISOString()}",
         "copyright": {
             "enabled": true,
-            "startYear": ${new Date().getFullYear()},
+            "startYear": ${zonedCalendarParts(new Date(), DEFAULT_SITE_TIMEZONE).year},
             "customText": ""
         },
         "theme": {

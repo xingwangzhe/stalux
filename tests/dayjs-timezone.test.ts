@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+    format,
     formatInTimeZone,
     parseDate,
     parseDateInZone,
@@ -95,5 +96,18 @@ describe("feed / page / api time surface consistency", () => {
         expect(
             formatInTimeZone(parseDate("2026-10-24 12:55:00", "Asia/Shanghai"), "UTC", "HH:mm XXX"),
         ).toBe("04:55 +00:00");
+    });
+});
+
+describe("format() with explicit timeZone", () => {
+    it("extracts calendar fields in the requested zone instead of the machine zone", () => {
+        // 北京 2027-01-01 00:20 = UTC 2026-12-31 16:20
+        const instant = new Date(Date.UTC(2026, 11, 31, 16, 20));
+        expect(format(instant, "yyyy-MM-dd HH:mm:ss", "Asia/Shanghai")).toBe("2027-01-01 00:20:00");
+        expect(format(instant, "yyyy-MM-dd HH:mm:ss", "UTC")).toBe("2026-12-31 16:20:00");
+        expect(format("2026-10-24T04:55:00Z", "yyyy/MM/dd HH:mm", "Asia/Shanghai")).toBe(
+            "2026/10/24 12:55",
+        );
+        expect(format("invalid", "yyyy", "Asia/Shanghai")).toBe("");
     });
 });
