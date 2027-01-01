@@ -18,7 +18,13 @@ let searchReady = false;
 if (siteNav && siteHeader && navList && navToggle && drawer) {
     const desktopContainer = navList.parentElement;
     const sentinel = document.querySelector("[data-stalux-nav-sentinel]");
-    if (sentinel) {
+    // Scroll-driven CSS owns the visual state where supported. The observer
+    // supplies the same state on older browsers.
+    const cssScrollState =
+        typeof CSS !== "undefined" &&
+        CSS.supports("animation-timeline", "scroll(root block)") &&
+        CSS.supports("animation-range", "23px 24px");
+    if (sentinel && !cssScrollState && typeof IntersectionObserver === "function") {
         new IntersectionObserver(([entry]) => {
             if (!entry) return;
             siteNav.toggleAttribute("data-scrolled", !entry.isIntersecting);

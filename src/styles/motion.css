@@ -25,6 +25,45 @@
     top: 23px;
 }
 
+/* Match the navigation sentinel at 23px without a scroll observer. */
+@supports (animation-timeline: scroll(root block)) and (animation-range: 23px 24px) {
+    @media screen and (min-width: 601px) {
+        .stalux-site-nav {
+            animation: stalux-nav-scrolled 1ms steps(1, end) both;
+            animation-range: 23px 24px;
+        }
+    }
+
+    @media screen and (max-width: 600px) {
+        .stalux-site-nav > .stalux-nav-toggle {
+            animation: stalux-nav-scrolled 1ms steps(1, end) both;
+            animation-range: 23px 24px;
+            border-radius: 12px;
+        }
+    }
+
+    /* Set after the shorthand, in a separate rule so minifiers cannot fold
+       the timeline into a shorthand that older parsers reject. */
+    :is(.stalux-site-nav, .stalux-site-nav > .stalux-nav-toggle) {
+        animation-timeline: scroll(root block);
+    }
+}
+
+@keyframes stalux-nav-scrolled {
+    from {
+        background-color: transparent;
+        backdrop-filter: blur(0) saturate(100%);
+        box-shadow: none;
+    }
+    to {
+        background-color: rgb(24 24 24 / 0.78);
+        backdrop-filter: blur(20px) saturate(140%);
+        box-shadow:
+            0 1px 0 var(--white-10p),
+            0 8px 24px rgb(0 0 0 / 0.12);
+    }
+}
+
 /* Smooth scrolling is opt-in for same-document anchors; cross-page swaps remain instant. */
 @media (prefers-reduced-motion: no-preference) {
     html:not([data-astro-transition]):is([data-stalux-anchor-scroll], :has(#top:target)) {

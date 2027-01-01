@@ -39,6 +39,12 @@ export function mountArchiveDescriptions() {
     if (!(root && tooltip)) return;
     const usePopover =
         typeof tooltip.showPopover === "function" && typeof tooltip.hidePopover === "function";
+    const useAnchors =
+        usePopover &&
+        typeof CSS !== "undefined" &&
+        CSS.supports("anchor-name", "--stalux-archive-link") &&
+        CSS.supports("position-area", "right span-bottom") &&
+        CSS.supports("position-try-fallbacks", "--stalux-archive-below");
     if (usePopover) tooltip.setAttribute("popover", "manual");
     let popoverOpen = false;
     const hover = window.matchMedia("(hover: hover) and (pointer: fine)");
@@ -54,6 +60,7 @@ export function mountArchiveDescriptions() {
         if (!active) return;
         if (previousDescription === null) active.removeAttribute("aria-describedby");
         else active.setAttribute("aria-describedby", previousDescription);
+        if (useAnchors) active.removeAttribute("data-archive-anchor");
         active = undefined;
         if (popoverOpen) {
             tooltip.hidePopover();
@@ -79,10 +86,15 @@ export function mountArchiveDescriptions() {
         );
         tooltip.textContent = description;
         tooltip.hidden = false;
+        if (useAnchors) {
+            link.setAttribute("data-archive-anchor", "");
+            tooltip.setAttribute("data-archive-anchored", "");
+        }
         if (usePopover && !popoverOpen) {
             tooltip.showPopover();
             popoverOpen = true;
         }
+        if (useAnchors) return;
         tooltip.style.maxHeight = "";
         const { left, top, maxHeight } = getArchiveDescriptionPosition(
             link.getBoundingClientRect(),

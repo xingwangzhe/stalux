@@ -1,0 +1,38 @@
+/* The shared popover follows the active link. Older browsers use the JS positioner. */
+@supports (anchor-name: --stalux-archive-link) and
+    (position-area: right span-bottom) and
+    (position-try-fallbacks: --stalux-archive-below) {
+    .stalux-archive-post-link[data-archive-anchor] {
+        anchor-name: --stalux-archive-link;
+    }
+
+    .stalux-archive-description[data-archive-anchored] {
+        position: fixed;
+        position-anchor: --stalux-archive-link;
+        position-area: right span-bottom;
+        position-try-fallbacks:
+            --stalux-archive-below, --stalux-archive-above, --stalux-archive-left;
+        inset: auto;
+        align-self: start;
+        justify-self: start;
+        margin: 0 0 0 12px;
+        max-height: min(320px, calc(100dvh - 32px));
+    }
+
+    @position-try --stalux-archive-below {
+        position-area: bottom span-right;
+        margin: 8px 0 0;
+    }
+
+    @position-try --stalux-archive-above {
+        position-area: top span-right;
+        align-self: end;
+        margin: 0 0 8px;
+    }
+
+    @position-try --stalux-archive-left {
+        position-area: left span-bottom;
+        justify-self: end;
+        margin: 0 12px 0 0;
+    }
+}

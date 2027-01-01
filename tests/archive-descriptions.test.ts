@@ -78,6 +78,25 @@ afterEach(() => {
 });
 
 describe("archive description preview", () => {
+    it("uses CSS anchors for popovers without measuring layout and releases the old anchor", () => {
+        const { tooltip, link, other, emit } = setup();
+        const popover = Object.assign(tooltip, { showPopover: vi.fn(), hidePopover: vi.fn() });
+        const measure = vi.spyOn(link, "getBoundingClientRect");
+        vi.stubGlobal("CSS", { supports: () => true });
+        const dispose = mountArchiveDescriptions();
+        emit("pointerover");
+        expect(popover.showPopover).toHaveBeenCalledOnce();
+        expect(tooltip.getAttribute("data-archive-anchored")).toBe("");
+        expect(link.getAttribute("data-archive-anchor")).toBe("");
+        expect(measure).not.toHaveBeenCalled();
+        emit("focusin", other);
+        expect(link.getAttribute("data-archive-anchor")).toBeNull();
+        expect(other.getAttribute("data-archive-anchor")).toBe("");
+        dispose?.();
+        expect(other.getAttribute("data-archive-anchor")).toBeNull();
+        expect(popover.hidePopover).toHaveBeenCalledTimes(2);
+    });
+
     it("positions to the right, falls below and clamps to viewport edges", () => {
         const rect = { left: 100, right: 200, top: 100, bottom: 130 };
         expect(getArchiveDescriptionPosition(rect, 320, 100, 1000, 800)).toEqual({

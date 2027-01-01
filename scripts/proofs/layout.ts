@@ -3,9 +3,11 @@ import { getArchiveDescriptionPosition } from "../../src/scripts/archive-descrip
 import { archivesStyles } from "../../src/styles/rules/archives.ts";
 import { reviewed, solve } from "./solver.ts";
 
+// The SMT model covers the JS fallback. Native CSS anchor placement is checked
+// in the production preview; the fallback position calculation remains unchanged.
 await reviewed(
     "scripts/archive-descriptions.ts",
-    "640c64ec7db28aab7397382e8b8a0d05aaf5ee2c9011cd6efa6189539d2cafdd",
+    "3c864b1a89213a11dbae8e68c9d2f5a3ce1c90b2606145bfbdb5c2a8e596d702",
 );
 const spec = archivesStyles.find(
     ([selector, , , media]) => selector === ".stalux-archive-description" && !media,

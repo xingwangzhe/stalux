@@ -73,7 +73,11 @@ export const styleFeatures = {
         ),
     },
     article: { sources: [], suffix: "-article", styles: interactionStates(articleStyles) },
-    archives: { sources: [], suffix: "-archives", styles: interactionStates(archivesStyles) },
+    archives: {
+        sources: ["archive-anchors.css"],
+        suffix: "-archives",
+        styles: interactionStates(archivesStyles),
+    },
     categories: { sources: [], suffix: "-categories", styles: interactionStates(categoriesStyles) },
     links: { sources: [], suffix: "-links", styles: interactionStates(linksStyles) },
     tags: { sources: [], suffix: "-tags", styles: interactionStates(tagsStyles) },
